@@ -1,0 +1,33 @@
+project:
+  name: QuranAI
+  version: 0.1.0
+
+audio:
+  target_sample_rate: 16000
+  target_channels: 1
+  duration_threshold_percent: 2.0
+  ffmpeg_timeout_seconds: 120
+  supported_extensions:
+    - .wav
+    - .mp3
+    - .flac
+    - .ogg
+    - .m4a
+    - .aac
+    - .opus
+    - .wma
+
+validation:
+  expected_audio_files: 326333
+  max_nested_zip_depth: 5
+  max_nested_zip_size_gb: 2
+  max_audio_memory_mb: 32
+
+low_resource_scheduler:
+  session_limit: 10000
+  checkpoint_interval: 10
+  cooling_interval_files: 50
+  cooling_seconds_short: 5
+  cooling_seconds_session: 300
+  file_delay_seconds: 0.25
+  max_workers: 1

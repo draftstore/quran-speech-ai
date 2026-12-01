@@ -1,0 +1,42 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Python Cache, Build & Tooling
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Secrets & Local Environment
+.env
+.env.local
+
+# Large Data, Audio, Models, Logs & Temp Files
+processed/
+logs/
+models/*
+!models/.gitkeep
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.zip
+
+# Large Generated CSV Reports (Keep text summaries)
+reports/*.csv
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+project_summary.txt

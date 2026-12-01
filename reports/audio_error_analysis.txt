@@ -1,0 +1,125 @@
+======================================================================
+TOTAL RECORDS
+======================================================================
+326333
+
+======================================================================
+OVERALL STATUS
+======================================================================
+status
+PASS            209184
+WARNING          98208
+DECODE_ERROR     18941
+
+======================================================================
+DATASET-WISE RESULTS
+======================================================================
+status                                                  DECODE_ERROR    PASS  WARNING
+dataset                                                                              
+1.mp3                                                              0       1        0
+Hijaiyah Letter Pronunciation Audio Dataset for Ar.zip             0   21600        0
+Labeled Quran Dataset.zip                                          0    6232        0
+Quran Audio Dataset with Reciter Recordings.zip                    0       3     6229
+Quran Ayat Speech to text.zip                                  18893  143108    70364
+Quran Reciters.zip                                                48   28810    21489
+Quran recitations for audio classification.zip                     0    6688        0
+Quran.com Audio.zip                                                0    1242      126
+Surah-Ikhlas-Labeled                                               0    1500        0
+
+======================================================================
+EXTENSION-WISE RESULTS
+======================================================================
+status     DECODE_ERROR    PASS  WARNING
+extension                               
+.mp3              18941  173164    98208
+.wav                  0   36020        0
+
+======================================================================
+DECODE ERROR REASONS
+======================================================================
+details
+Error opening <_io.BytesIO object at 0x0000015CFF7A0B30>: Format not recognised.    3155
+Error opening <_io.BytesIO object at 0x0000015CFF7A0B80>: Format not recognised.    3151
+Error opening <_io.BytesIO object at 0x0000015CFF7A09A0>: Format not recognised.    3150
+Error opening <_io.BytesIO object at 0x0000015CFF7A0CC0>: Format not recognised.    3147
+Error opening <_io.BytesIO object at 0x0000015CFF7A0C70>: Format not recognised.    2739
+Error opening <_io.BytesIO object at 0x0000015CFF7A0360>: Format not recognised.    2130
+Error opening <_io.BytesIO object at 0x0000015CFF7A0C20>: Format not recognised.    1003
+Error opening <_io.BytesIO object at 0x0000015CFF7A0BD0>: Format not recognised.     401
+Unspecified internal error.                                                           56
+Error opening <_io.BytesIO object at 0x0000015CFF7A0450>: Format not recognised.       3
+Error opening <_io.BytesIO object at 0x0000015C81EAF9C0>: Format not recognised.       3
+Error opening <_io.BytesIO object at 0x0000015C81EAF880>: Format not recognised.       1
+Error opening <_io.BytesIO object at 0x0000015C81EAF7E0>: Format not recognised.       1
+Error opening <_io.BytesIO object at 0x0000015C81EAF920>: Format not recognised.       1
+
+======================================================================
+ERRORS BY DATASET AND EXTENSION
+======================================================================
+dataset                        extension
+Quran Ayat Speech to text.zip  .mp3         18893
+Quran Reciters.zip             .mp3            48
+
+======================================================================
+WARNING FRAME DIFFERENCES
+======================================================================
+count    9.820800e+04
+mean    -6.300079e+04
+std      2.669653e+06
+min     -5.823464e+08
+25%     -7.499000e+03
+50%     -3.698000e+03
+75%     -1.940000e+03
+max     -1.000000e+01
+
+======================================================================
+WARNING DIFFERENCE PERCENTAGE
+======================================================================
+count    98208.000000
+mean         4.359439
+std         12.860490
+min          0.000146
+25%          0.411659
+50%          0.638154
+75%          1.655106
+max         99.807644
+
+======================================================================
+WARNING DETAILS BY DATASET
+======================================================================
+                                                 count    median        max
+dataset                                                                    
+Quran Audio Dataset with Reciter Recordings.zip   6229  0.241020  13.253012
+Quran Ayat Speech to text.zip                    70364  0.693241  99.807644
+Quran Reciters.zip                               21489  0.618799  66.997038
+Quran.com Audio.zip                                126  0.509848  97.302251
+
+======================================================================
+SAMPLE WARNING FILES
+======================================================================
+                                                                       file_path                                  details
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001001.mp3   Expected 462855 frames; decoded 459648
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001002.mp3   Expected 468500 frames; decoded 466560
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001003.mp3   Expected 378192 frames; decoded 374400
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001004.mp3   Expected 384756 frames; decoded 380160
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001005.mp3   Expected 541875 frames; decoded 540288
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001006.mp3   Expected 485432 frames; decoded 482688
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_001/001007.mp3 Expected 1004703 frames; decoded 1003392
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_002/002001.mp3   Expected 637827 frames; decoded 634752
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_002/002002.mp3 Expected 1083723 frames; decoded 1079424
+E:\Dataset\Quran Audio Dataset with Reciter Recordings.zip::surah_002/002003.mp3 Expected 1106300 frames; decoded 1103616
+
+======================================================================
+SAMPLE ERROR FILES
+======================================================================
+                                                                                                      file_path                                                                          details
+E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Abdurrahmaan_As-Sudais_64kbps/007078.mp3 Error opening <_io.BytesIO object at 0x0000015CFF7A0BD0>: Format not recognised.
+E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Abdurrahmaan_As-Sudais_64kbps/007080.mp3 Error opening <_io.BytesIO object at 0x0000015CFF7A0C20>: Format not recognised.
+             E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Ali_Jaber_64kbps/004011.mp3 Error opening <_io.BytesIO object at 0x0000015CFF7A09A0>: Format not recognised.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/006165.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/007088.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/007156.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/009064.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/010017.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/010049.mp3                                                      Unspecified internal error.
+           E:\Dataset\Quran Ayat Speech to text.zip::Quran_Ayat_public/audio_data/Hani_Rifai_192kbps/017094.mp3                                                      Unspecified internal error.
