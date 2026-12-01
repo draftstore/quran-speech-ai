@@ -13,3 +13,4 @@ tqdm==4.70.1
 typing_extensions==4.16.0
 tzdata==2026.6
 wheel==0.48.0
+pyyaml

@@ -4,6 +4,7 @@ import time
 import zipfile
 import subprocess
 from collections import Counter
+import argparse
 
 import pandas as pd
 from tqdm import tqdm
@@ -343,5 +344,20 @@ def main():
     print("=" * 70)
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Run a single low-resource audio revalidation session."
+    )
+    parser.add_argument(
+        "--session-limit",
+        type=int,
+        default=SESSION_LIMIT,
+        help="Maximum number of audio files to process in this session.",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
+    args = parse_args()
+    SESSION_LIMIT = args.session_limit
     main()
