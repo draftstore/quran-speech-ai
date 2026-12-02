@@ -1,0 +1,13 @@
+{
+  "updated_at_utc": "2026-12-02T11:21:06.506645+00:00",
+  "mode": "pilot",
+  "audio_format": "ogg_opus",
+  "total_planned_shards": 5,
+  "completed_shards": 5,
+  "remaining_shards": 0,
+  "total_planned_records": 5000,
+  "completed_records": 5000,
+  "completion_percent": 100.0,
+  "total_disk_gb": 0.32,
+  "is_complete": true
+}

@@ -1,0 +1,34 @@
+# Phase 2C: Automated Gold Audio Shard Builder Configuration
+
+audio:
+  # Supported formats: "ogg_opus" (recommended, ~4-5x smaller) or "flac" (lossless)
+  format: ogg_opus
+  sample_rate: 16000
+  channels: 1
+  only_within_30s: true
+
+sharding:
+  records_per_shard: 1000
+  compression: snappy
+
+modes:
+  pilot:
+    # Fast end-to-end verification subset (~25 hours, 5 shards, ~450-600 MB)
+    max_records_per_split:
+      train: 3000
+      val: 1000
+      test: 1000
+  full:
+    # Full Gold ASR <=30s corpus (~221,964 files, ~223 shards, ~18-22 GB in Opus)
+    max_records_per_split:
+      train: null
+      val: null
+      test: null
+
+scheduler:
+  ffmpeg_workers: 4
+  shards_per_cycle: 4
+  cooldown_seconds: 15
+  min_free_disk_gb: 15.0
+  below_normal_priority: true
+  ffmpeg_timeout_seconds: 60
