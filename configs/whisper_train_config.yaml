@@ -1,0 +1,45 @@
+# Phase 3B/3C: Production Whisper ASR Training & Evaluation Config
+
+model:
+  base_model_id: openai/whisper-small
+  language: arabic
+  task: transcribe
+  target_column: text_uthmani
+  normalized_column: text_normalized
+  max_label_length: 225
+
+datasets:
+  pilot:
+    dataset_repo: mdalaminsiam/quranai-gold-asr-pilot
+    hub_model_repo: mdalaminsiam/quranai-whisper-small-pilot
+    eval_max_samples: 200
+    max_steps: 250
+    eval_steps: 50
+    save_steps: 50
+    logging_steps: 10
+    per_device_train_batch_size: 8
+    per_device_eval_batch_size: 8
+    gradient_accumulation_steps: 2
+    learning_rate: 1.0e-5
+    warmup_steps: 25
+  full:
+    dataset_repo: mdalaminsiam/quranai-gold-asr
+    hub_model_repo: mdalaminsiam/quranai-whisper-small
+    eval_max_samples: null
+    max_steps: 12000
+    eval_steps: 500
+    save_steps: 500
+    logging_steps: 25
+    per_device_train_batch_size: 16
+    per_device_eval_batch_size: 16
+    gradient_accumulation_steps: 2
+    learning_rate: 1.0e-5
+    warmup_steps: 500
+
+training:
+  seed: 42
+  gradient_checkpointing: true
+  dataloader_num_workers: 2
+  save_total_limit: 2
+  push_to_hub: true
+  hub_private_repo: true
