@@ -1,0 +1,117 @@
+# Canonical Reciter Mapping, Qira'ah & Special Edition Flags
+# Prevents speaker leakage across train / val / test splits.
+
+reciters:
+  AbdulSamad:
+    canonical_id: abdul_basit_abdus_samad
+    qiraah: hafs
+  Abdul_Basit:
+    canonical_id: abdul_basit_abdus_samad
+    qiraah: hafs
+  Abdullaah_3awwaad_Al-Juhaynee:
+    canonical_id: abdullah_al_juhany
+    qiraah: hafs
+  Abdullah_Basfar:
+    canonical_id: abdullah_basfar
+    qiraah: hafs
+  Abdurrahmaan_As-Sudais:
+    canonical_id: abdurrahman_as_sudais
+    qiraah: hafs
+  Abu_Bakr_Ash-Shaatree:
+    canonical_id: abu_bakr_al_shatri
+    qiraah: hafs
+  Ahmed_ibn_Ali_al-Ajamy:
+    canonical_id: ahmed_al_ajamy
+    qiraah: hafs
+  Alafasy:
+    canonical_id: mishary_rashid_alafasy
+    qiraah: hafs
+  Ali_Jaber:
+    canonical_id: ali_jaber
+    qiraah: hafs
+  Ayman_Sowaid:
+    canonical_id: ayman_suwaid
+    qiraah: hafs
+  Banna:
+    canonical_id: mahmoud_ali_al_banna
+    qiraah: hafs
+  Fares_Abbad:
+    canonical_id: fares_abbad
+    qiraah: hafs
+  Ghamadi:
+    canonical_id: saad_al_ghamdi
+    qiraah: hafs
+  Hani_Rifai:
+    canonical_id: hani_ar_rifai
+    qiraah: hafs
+  Hudhaify:
+    canonical_id: ali_al_hudhaify
+    qiraah: hafs
+  Husary:
+    canonical_id: mahmoud_khalil_al_husary
+    qiraah: hafs
+  Hussary.teacher:
+    canonical_id: mahmoud_khalil_al_husary
+    qiraah: hafs
+    is_teacher_edition: true
+  husary_qasr:
+    canonical_id: mahmoud_khalil_al_husary
+    qiraah: hafs
+  warsh_husary:
+    canonical_id: mahmoud_khalil_al_husary
+    qiraah: warsh
+  Ibrahim_Akhdar:
+    canonical_id: ibrahim_al_akhdar
+    qiraah: hafs
+  Maher_AlMuaiqly:
+    canonical_id: maher_al_muaiqly
+    qiraah: hafs
+  Minshawy:
+    canonical_id: muhammad_siddiq_al_minshawy
+    qiraah: hafs
+  Minshawy_Teacher:
+    canonical_id: muhammad_siddiq_al_minshawy
+    qiraah: hafs
+    is_teacher_edition: true
+    has_children_echo: true
+  Mohammad_al_Tablaway:
+    canonical_id: mohammad_al_tablawi
+    qiraah: hafs
+  Mostafa_Ismail:
+    canonical_id: mustafa_ismail
+    qiraah: hafs
+  Muhammad_Ayyoub:
+    canonical_id: muhammad_ayyub
+    qiraah: hafs
+  Muhammad_Jibreel:
+    canonical_id: muhammad_jibreel
+    qiraah: hafs
+  Muhsin_Al_Qasim:
+    canonical_id: abdul_muhsin_al_qasim
+    qiraah: hafs
+  Nasser_Alqatami:
+    canonical_id: nasser_al_qatami
+    qiraah: hafs
+  Saood_ash-Shuraym:
+    canonical_id: saud_al_shuraim
+    qiraah: hafs
+  Yaser_Salamah:
+    canonical_id: yasser_salamah
+    qiraah: hafs
+  Yasser_Ad-Dussary:
+    canonical_id: yasser_al_dosari
+    qiraah: hafs
+  khaleefa:
+    canonical_id: khalifa_al_tunaiji
+    qiraah: hafs
+    is_teacher_edition: true
+    has_children_echo: true
+  tunaiji:
+    canonical_id: khalifa_al_tunaiji
+    qiraah: hafs
+  warsh_dossary:
+    canonical_id: ibrahim_al_dosari
+    qiraah: warsh
+  warsh_yassin:
+    canonical_id: yassin_al_jazaery
+    qiraah: warsh

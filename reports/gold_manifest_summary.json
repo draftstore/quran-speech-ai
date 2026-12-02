@@ -1,0 +1,50 @@
+{
+  "generated_at_utc": "2026-12-02T09:22:02.280850+00:00",
+  "total_ayah_asr_records": 288913,
+  "gold_eligible_records": 261778,
+  "gold_eligible_hours": 1323.35,
+  "excluded_records": 27135,
+  "excluded_reasons": {
+    "warsh_qiraah": 18707,
+    "children_echo_edition": 7969,
+    "non_ayah_or_missing_text": 459
+  },
+  "zero_speaker_leakage_verified": true,
+  "val_reciters": [
+    "ayman_suwaid",
+    "muhammad_jibreel",
+    "yasser_al_dosari"
+  ],
+  "test_reciters": [
+    "ali_al_hudhaify",
+    "mohammad_al_tablawi",
+    "nasser_al_qatami"
+  ],
+  "splits": {
+    "train": {
+      "files": 199421,
+      "hours": 1034.33,
+      "unique_canonical_reciters": 22,
+      "within_30s_files": 167352
+    },
+    "val": {
+      "files": 31180,
+      "hours": 144.6,
+      "unique_canonical_reciters": 3,
+      "within_30s_files": 27142
+    },
+    "test": {
+      "files": 31177,
+      "hours": 144.42,
+      "unique_canonical_reciters": 3,
+      "within_30s_files": 27470
+    },
+    "excluded": {
+      "files": 27135,
+      "hours": 173.18,
+      "unique_canonical_reciters": 8,
+      "within_30s_files": 20648
+    }
+  },
+  "parquet_size_mb": 34.35
+}
