@@ -1,0 +1,80 @@
+{
+  "generated_at_utc": "2026-12-02T09:09:16.920864+00:00",
+  "total_usable_records": 326226,
+  "total_hours": 1845.47,
+  "parquet_size_mb": 9.97,
+  "unique_sources": 9,
+  "unique_reciters_or_speakers": 441,
+  "surah_parsed_records": 297934,
+  "ayah_parsed_records": 296642,
+  "pronunciation_labeled_records": 23100,
+  "nested_zip_records": 21600,
+  "by_source": {
+    "Quran Ayat Speech to text.zip": {
+      "files": 232342,
+      "hours": 1196.82
+    },
+    "Quran Reciters.zip": {
+      "files": 50343,
+      "hours": 238.1
+    },
+    "Hijaiyah Letter Pronunciation Audio Dataset for Ar.zip": {
+      "files": 21600,
+      "hours": 5.06
+    },
+    "Quran recitations for audio classification.zip": {
+      "files": 6688,
+      "hours": 5.53
+    },
+    "Labeled Quran Dataset.zip": {
+      "files": 6232,
+      "hours": 2.45
+    },
+    "Quran Audio Dataset with Reciter Recordings.zip": {
+      "files": 6228,
+      "hours": 61.6
+    },
+    "Surah-Ikhlas-Labeled": {
+      "files": 1500,
+      "hours": 1.29
+    },
+    "Quran.com Audio.zip": {
+      "files": 1292,
+      "hours": 334.6
+    },
+    "1.mp3": {
+      "files": 1,
+      "hours": 0.01
+    }
+  },
+  "by_task": {
+    "ayah_asr": {
+      "files": 288913,
+      "hours": 1496.52
+    },
+    "hijaiyah_pronunciation": {
+      "files": 21600,
+      "hours": 5.06
+    },
+    "reciter_classification": {
+      "files": 6688,
+      "hours": 5.53
+    },
+    "word_level_asr": {
+      "files": 6232,
+      "hours": 2.45
+    },
+    "pronunciation_assessment": {
+      "files": 1500,
+      "hours": 1.29
+    },
+    "surah_recitation": {
+      "files": 1292,
+      "hours": 334.6
+    },
+    "unclassified": {
+      "files": 1,
+      "hours": 0.01
+    }
+  }
+}
