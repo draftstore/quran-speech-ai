@@ -1,0 +1,32 @@
+{
+  "generated_at_utc": "2026-12-02T08:43:58.384977+00:00",
+  "total_audio_files": 326333,
+  "usable_audio_files": 326226,
+  "quarantined_audio_files": 107,
+  "usable_percentage": 99.9672,
+  "usable_total_duration_hours": 1845.47,
+  "initial_status_counts": {
+    "PASS": 209184,
+    "WARNING": 98208,
+    "DECODE_ERROR": 18941
+  },
+  "revalidation_status_counts": {
+    "NOT_REQUIRED": 209184,
+    "DECODE_PASS": 77233,
+    "HEADER_DURATION_REVIEW": 20870,
+    "DECODED_UNVERIFIED": 18935,
+    "DECODE_FAILED": 107,
+    "DURATION_REVIEW": 4
+  },
+  "recovery_method_counts": {
+    "NONE": 209291,
+    "FFMPEG": 112470,
+    "ID3_RECOVERY": 4572
+  },
+  "quarantined_by_source": {
+    "Quran.com Audio.zip": 76,
+    "Quran Ayat Speech to text.zip": 23,
+    "Quran Audio Dataset with Reciter Recordings.zip": 4,
+    "Quran Reciters.zip": 4
+  }
+}
