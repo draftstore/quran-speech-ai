@@ -1,0 +1,16 @@
+# Phase 3A: Hugging Face Private Dataset Publisher Configuration
+
+huggingface:
+  namespace: mdalaminsiam
+  private: true
+  repos:
+    pilot: quranai-gold-asr-pilot
+    full: quranai-gold-asr
+
+validation:
+  expected_splits:
+    - train
+    - val
+    - test
+  expected_sample_rate: 16000
+  sample_decode_checks: 3

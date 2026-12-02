@@ -1,0 +1,15 @@
+{
+  "published_at_utc": "2026-12-02T11:47:20.706793+00:00",
+  "mode": "pilot",
+  "repo_id": "mdalaminsiam/quranai-gold-asr-pilot",
+  "private": true,
+  "commit_url": "https://huggingface.co/datasets/mdalaminsiam/quranai-gold-asr-pilot/commit/6a4ef17bc1614fceb471f31a336df8cbf0bd4e7c",
+  "commit_oid": "6a4ef17bc1614fceb471f31a336df8cbf0bd4e7c",
+  "shard_counts": {
+    "train": 3,
+    "val": 1,
+    "test": 1
+  },
+  "total_shards": 5,
+  "total_size_gb": 0.32
+}
