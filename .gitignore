@@ -2,6 +2,12 @@
 venv/
 .venv/
 env/
+.env
+audio_cache/
+.env
+audio_cache/
+recordings/
+
 
 # Python Cache, Build & Tooling
 __pycache__/
@@ -40,3 +46,4 @@ reports/*.csv
 .DS_Store
 Thumbs.db
 project_summary.txt
+models/

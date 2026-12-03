@@ -1,0 +1,41 @@
+{
+  "siam": {
+    "surah_fatiha": {
+      "1": {
+        "attempts": 5,
+        "last_score": 100.0,
+        "best_score": 100.0,
+        "status": "mastered",
+        "updated_at": "2026-12-03T20:53:28.968652+00:00"
+      },
+      "2": {
+        "attempts": 6,
+        "last_score": 100.0,
+        "best_score": 100.0,
+        "status": "mastered",
+        "updated_at": "2026-12-03T20:57:21.577351+00:00"
+      },
+      "3": {
+        "attempts": 5,
+        "last_score": 96.0,
+        "best_score": 96.0,
+        "status": "satisfied_moved_on",
+        "updated_at": "2026-12-03T20:57:56.683825+00:00"
+      },
+      "4": {
+        "attempts": 7,
+        "last_score": 100.0,
+        "best_score": 100.0,
+        "status": "mastered",
+        "updated_at": "2026-12-03T21:04:45.204705+00:00"
+      },
+      "5": {
+        "attempts": 3,
+        "last_score": 75.0,
+        "best_score": 90.9,
+        "status": "in_progress",
+        "updated_at": "2026-12-03T21:08:33.286137+00:00"
+      }
+    }
+  }
+}
