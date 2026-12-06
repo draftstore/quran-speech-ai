@@ -15,6 +15,7 @@ MULTI_SPACE_RE = re.compile(r"\s+")
 
 # Standard Imla'i <-> Uthmani orthographic equivalents for Surah Fatiha
 UTHMANI_IMLAI_MAP: Dict[str, str] = {
+    "\u0627\u0644\u064a\u0644": "\u0627\u0644\u0644\u064a\u0644",
     "الرحمان": "الرحمن",
     "رحمان": "رحمن",
     "ملك": "مالك",
@@ -95,15 +96,19 @@ def strip_diacritics(text: str) -> str:
 
 
 def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -> str:
-    """Normalizes combining mark order, strips Uthmani marks, and optionally applies Tajweed Waqf."""
+    """Normalizes combining mark order, Uthmani alif/dagger-alif/tatweel, and optionally Waqf."""
     if not text:
         return ""
     s = unicodedata.normalize("NFC", text)
+    s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
     s = UTHMANI_ORTHOGRAPHY_RE.sub("", s)
-    s = s.replace("ٱ", "ا")
+    for _harakat in ("\u064e", "\u064f", "\u0650"):
+        for _marks in (_harakat + "\u0651", "\u0651" + _harakat):
+            s = s.replace("\u0627\u0644" + _marks, "\u0627\u0644\u0644" + _marks)
     if ignore_final_vowel:
         s = TRAILING_DIACRITICS_RE.sub("", s)
     return MULTI_SPACE_RE.sub(" ", s).strip()
+
 
 
 def normalize_arabic(text: str) -> str:

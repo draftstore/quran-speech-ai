@@ -450,14 +450,15 @@ class EnterpriseASREngine:
                 round(max(0.0, words[-1].end - words[0].start), 2) if words else 0.0
             )
             last_word_dur = words[-1].duration if words else 0.0
+            joined_text = " ".join(texts).strip()
             return ASRResult(
-                text=" ".join(texts).strip(),
+                text=joined_text,
                 backend="local:faster_whisper",
                 latency_sec=round(time.perf_counter() - t0, 3),
                 words=words,
                 speech_duration_sec=speech_dur,
                 last_word_duration_sec=last_word_dur,
-                error=None,
+                error=None if joined_text else "empty_transcript",
             )
         except Exception as exc:
             return ASRResult(
