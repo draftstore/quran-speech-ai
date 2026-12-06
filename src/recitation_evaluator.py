@@ -114,11 +114,11 @@ def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -
 def normalize_arabic(text: str) -> str:
     if not text:
         return ""
-    # উসমানী খাড়া জবর (Dagger Alif) মুছে ফেলার আগে আলিফে রূপান্তর
-    s = text.replace("\u0670", "ا")
-    s = strip_diacritics(s)
-    s = s.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ٱ", "ا")
-    s = s.replace("ى", "ي").replace("ؤ", "و").replace("ئ", "ي").replace("ة", "ه")
+    # ?????? ????? ???? ???? ??? ?????? ????? ??? (\u0670) ? ???? ????????????
+    s = strip_diacritics(text)
+    s = s.replace("?\u0670", "?").replace("??", "?").replace("\u0670", "?")
+    s = s.replace("?", "?").replace("?", "?").replace("?", "?").replace("?", "?")
+    s = s.replace("?", "?").replace("?", "?").replace("?", "?").replace("?", "?")
     s = NON_ARABIC_LETTERS_RE.sub(" ", s)
     tokens = [UTHMANI_IMLAI_MAP.get(tok, tok) for tok in s.split() if tok]
     return " ".join(tokens).strip()

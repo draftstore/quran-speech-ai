@@ -188,6 +188,7 @@ class DualBrainAudioGate:
             self._transcribe_arabic_fast, conditioned_audio
         )
 
+        ar_text, last_word_sec, avg_logprob = ar_future.result()
         bn_text = bn_future.result()
         has_bengali = bool(BENGALI_SCRIPT.search(bn_text))
         has_english = len(LATIN_WORDS.findall(bn_text)) >= 2
@@ -197,29 +198,33 @@ class DualBrainAudioGate:
             else 0.0
         )
 
-        # ৩. স্পষ্ট বাংলা বা ইংরেজি কথোপকথন হলে Early-Exit
-        if self._is_meaningful_conversation_utterance(bn_text) and max_pron_sim < 0.35:
+        exp_norm = normalize_arabic_text(current_rule["uthmani"])
+        pred_norm = normalize_arabic_text(ar_text)
+        current_sim = round(SequenceMatcher(None, exp_norm, pred_norm).ratio(), 3)
+        matched_ayah_num, max_surah_sim = self._best_surah_match(pred_norm, all_rules)
+        best_ar_sim = max(current_sim, max_surah_sim)
+
+        # ?. ?????? ????? ?? ?????? ??????? ??? Early-Exit (?????? ???? ??????????? ??????? ????? ???)
+        if (
+            best_ar_sim < 0.50
+            and self._is_meaningful_conversation_utterance(bn_text)
+            and max_pron_sim < 0.35
+        ):
             return {
                 "route": "BENGALI_CONVERSATION",
                 "arabic_text": "",
                 "bengali_text": bn_text,
-                "current_similarity": 0.0,
-                "max_surah_similarity": 0.0,
-                "matched_ayah_num": None,
-                "avg_logprob": 0.0,
-                "last_word_sec": None,
+                "current_similarity": current_sim,
+                "max_surah_similarity": max_surah_sim,
+                "matched_ayah_num": matched_ayah_num,
+                "avg_logprob": avg_logprob,
+                "last_word_sec": last_word_sec,
                 "rms_energy": round(raw_rms, 5),
                 "snr_db": snr_db,
                 "speech_duration_sec": duration_sec,
                 "latency_sec": round(time.perf_counter() - t0, 2),
                 "early_exit": True,
             }
-
-        ar_text, last_word_sec, avg_logprob = ar_future.result()
-        exp_norm = normalize_arabic_text(current_rule["uthmani"])
-        pred_norm = normalize_arabic_text(ar_text)
-        current_sim = round(SequenceMatcher(None, exp_norm, pred_norm).ratio(), 3)
-        matched_ayah_num, max_surah_sim = self._best_surah_match(pred_norm, all_rules)
 
         # ৪. আরবির সাথে মিল কম হলে এবং বাংলা/ইংরেজি কথোপকথন পাওয়া গেলে
         if (
