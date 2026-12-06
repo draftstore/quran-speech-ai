@@ -200,10 +200,27 @@ class EnterpriseASREngine:
             and HAS_FASTER_WHISPER
             and WhisperModel is not None
         ):
-            target = (
-                str(self.local_model_dir) if self.local_model_dir.exists() else "small"
+            use_cuda = False
+            try:
+                import torch
+
+                use_cuda = torch.cuda.is_available()
+            except Exception:
+                use_cuda = False
+
+            env_model = os.getenv("QURANAI_WHISPER_MODEL", "").strip()
+            if env_model:
+                target = env_model
+            elif self.local_model_dir.exists():
+                target = str(self.local_model_dir)
+            else:
+                target = "large-v3" if use_cuda else "small"
+
+            device = "cuda" if use_cuda else "cpu"
+            compute_type = "float16" if use_cuda else "int8"
+            self._local_model = WhisperModel(
+                target, device=device, compute_type=compute_type
             )
-            self._local_model = WhisperModel(target, device="cpu", compute_type="int8")
         return self._local_model
 
     def _transcribe_groq_gpu(
@@ -249,8 +266,12 @@ class EnterpriseASREngine:
             text = str(data.get("text", "") or "").strip()
             segments = data.get("segments") or []
             if segments:
-                avg_no_speech = sum(float(s.get("no_speech_prob", 0.0)) for s in segments) / len(segments)
-                max_comp_ratio = max(float(s.get("compression_ratio", 1.0)) for s in segments)
+                avg_no_speech = sum(
+                    float(s.get("no_speech_prob", 0.0)) for s in segments
+                ) / len(segments)
+                max_comp_ratio = max(
+                    float(s.get("compression_ratio", 1.0)) for s in segments
+                )
                 if avg_no_speech > 0.78 or max_comp_ratio > 2.6:
                     return ASRResult(
                         text="",
@@ -258,9 +279,17 @@ class EnterpriseASREngine:
                         latency_sec=round(time.perf_counter() - t0, 3),
                         error=f"hallucination_guard:no_speech={avg_no_speech:.2f},cr={max_comp_ratio:.2f}",
                     )
-            if language == "ar" and text in (arabic_script_prompt, arabic_script_prompt.rstrip(".")):
+            if language == "ar" and text in (
+                arabic_script_prompt,
+                arabic_script_prompt.rstrip("."),
+            ):
                 text = ""
-            if language == "ar" and text and re.search(r"[A-Za-z]", text) and not re.search(r"[\u0600-\u06FF]", text):
+            if (
+                language == "ar"
+                and text
+                and re.search(r"[A-Za-z]", text)
+                and not re.search(r"[\u0600-\u06FF]", text)
+            ):
                 return ASRResult(
                     text="",
                     backend=f"groq:{self.cloud_model}",

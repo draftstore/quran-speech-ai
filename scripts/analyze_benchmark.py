@@ -66,7 +66,7 @@ def main() -> None:
                     "surah_id": sid,
                     "ayah_id": int(rec.get("ayah_id", 0)),
                     "status_code": rec.get("status_code"),
-                    "score": _to_float(rec.get("score")),
+                    "score": _to_float(rec.get("score_pct", rec.get("score"))),
                     "min_duration_sec": rec.get("min_duration_sec"),
                     "feedback_or_detail": resp.get("feedback_bn")
                     or resp.get("detail")
@@ -77,7 +77,7 @@ def main() -> None:
     qari_kpis: Dict[str, Dict[str, Any]] = {}
     for qid, items in sorted(by_qari.items()):
         passed = sum(1 for x in items if x.get("passed") is True)
-        avg_score = round(sum(_to_float(x.get("score")) for x in items) / len(items), 2)
+        avg_score = round(sum(_to_float(x.get("score_pct", x.get("score"))) for x in items) / len(items), 2)
         qari_kpis[qid] = {
             "total": len(items),
             "passed": passed,
@@ -96,7 +96,7 @@ def main() -> None:
                 "passed": passed,
                 "pass_rate_pct": round((passed / len(items)) * 100, 2),
                 "avg_score": round(
-                    sum(_to_float(x.get("score")) for x in items) / len(items), 2
+                    sum(_to_float(x.get("score_pct", x.get("score"))) for x in items) / len(items), 2
                 ),
             }
         )
