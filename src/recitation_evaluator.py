@@ -95,15 +95,16 @@ def strip_diacritics(text: str) -> str:
 
 
 def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -> str:
-    """Normalizes combining mark order, strips Uthmani marks, and optionally applies Tajweed Waqf."""
+    """Normalizes combining mark order, Uthmani alif/dagger-alif/tatweel, and optionally Waqf."""
     if not text:
         return ""
     s = unicodedata.normalize("NFC", text)
+    s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
     s = UTHMANI_ORTHOGRAPHY_RE.sub("", s)
-    s = s.replace("ٱ", "ا")
     if ignore_final_vowel:
         s = TRAILING_DIACRITICS_RE.sub("", s)
     return MULTI_SPACE_RE.sub(" ", s).strip()
+
 
 
 def normalize_arabic(text: str) -> str:
