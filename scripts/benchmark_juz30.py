@@ -178,7 +178,7 @@ def main() -> None:
                         )
                         else {}
                     )
-                    score = body.get("score", body.get("overall_score", "-"))
+                    score = body.get("score_pct", body.get("score", body.get("overall_score", "-")))
                     passed = body.get("passed", "-")
                     print(
                         f"{qari_id:<10} {sid:3d}:{aid:<7} {rule.get('min_duration_sec', 0):<8} "
