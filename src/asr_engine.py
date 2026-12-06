@@ -194,6 +194,45 @@ class EnterpriseASREngine:
             f"groq:{self.cloud_model}" if self.groq_api_key else "local:faster_whisper"
         )
 
+    @staticmethod
+    def _ensure_cuda_libs_on_path() -> None:
+        """Expose pip-installed NVIDIA shared libs (cublas/cudnn) to dynamic loader."""
+        import ctypes
+        import site
+        import sysconfig
+
+        candidate_dirs = []
+        for base in [
+            sysconfig.get_paths().get("purelib"),
+            sysconfig.get_paths().get("platlib"),
+            *(site.getsitepackages() if hasattr(site, "getsitepackages") else []),
+        ]:
+            if not base:
+                continue
+            nvidia_root = Path(base) / "nvidia"
+            if nvidia_root.exists():
+                for lib_dir in nvidia_root.glob("*/lib"):
+                    if lib_dir.is_dir():
+                        candidate_dirs.append(str(lib_dir))
+
+        if not candidate_dirs:
+            return
+
+        current_ld = os.environ.get("LD_LIBRARY_PATH", "")
+        ld_parts = [p for p in current_ld.split(":") if p]
+        for d in candidate_dirs:
+            if d not in ld_parts:
+                ld_parts.insert(0, d)
+        os.environ["LD_LIBRARY_PATH"] = ":".join(ld_parts)
+
+        for d in candidate_dirs:
+            cublas_so = Path(d) / "libcublas.so.12"
+            if cublas_so.exists():
+                try:
+                    ctypes.CDLL(str(cublas_so), mode=ctypes.RTLD_GLOBAL)
+                except OSError:
+                    pass
+
     def _ensure_local_model(self):
         if (
             self._local_model is None
@@ -209,18 +248,47 @@ class EnterpriseASREngine:
                 use_cuda = False
 
             env_model = os.getenv("QURANAI_WHISPER_MODEL", "").strip()
-            if env_model:
-                target = env_model
-            elif self.local_model_dir.exists():
-                target = str(self.local_model_dir)
-            else:
-                target = "large-v3" if use_cuda else "small"
-
-            device = "cuda" if use_cuda else "cpu"
-            compute_type = "float16" if use_cuda else "int8"
-            self._local_model = WhisperModel(
-                target, device=device, compute_type=compute_type
+            target = (
+                env_model
+                if env_model
+                else (
+                    str(self.local_model_dir)
+                    if self.local_model_dir.exists()
+                    else ("large-v3" if use_cuda else "small")
+                )
             )
+
+            if use_cuda:
+                self._ensure_cuda_libs_on_path()
+                try:
+                    self._local_model = WhisperModel(
+                        target, device="cuda", compute_type="float16"
+                    )
+                    self.backend = f"local:faster_whisper:cuda:{target}"
+                    return self._local_model
+                except Exception as exc:
+                    if (
+                        "libcublas" not in str(exc).lower()
+                        and "cublas" not in str(exc).lower()
+                    ):
+                        raise
+                    fallback_target = env_model or (
+                        str(self.local_model_dir)
+                        if self.local_model_dir.exists()
+                        else "small"
+                    )
+                    self._local_model = WhisperModel(
+                        fallback_target, device="cpu", compute_type="int8"
+                    )
+                    self.backend = f"local:faster_whisper:cpu:{fallback_target}"
+                    return self._local_model
+
+            self._local_model = WhisperModel(
+                target if env_model or self.local_model_dir.exists() else "small",
+                device="cpu",
+                compute_type="int8",
+            )
+            self.backend = "local:faster_whisper:cpu"
         return self._local_model
 
     def _transcribe_groq_gpu(
