@@ -23,7 +23,7 @@ MIN_SPEECH_DURATION_SEC = 0.35
 
 def normalize_arabic_text(text: str) -> str:
     text = ARABIC_DIACRITICS.sub("", text)
-    text = text.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+    text = text.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ٱ", "ا")
     text = text.replace("ة", "ه").replace("ى", "ي")
     text = text.replace("الرحمان", "الرحمن").replace("العلمين", "العالمين")
     return " ".join(text.split()).strip()
@@ -65,7 +65,7 @@ class DualBrainAudioGate:
 
     def _transcribe_arabic_fast(self, audio_array: np.ndarray):
         with self._asr_lock:
-            if getattr(self.asr, "backend", "") == "faster_whisper":
+            if "faster_whisper" in str(getattr(self.asr, "backend", "")) and getattr(self.asr, "model", None) is not None:
                 segments, _ = self.asr.model.transcribe(
                     audio_array.astype(np.float32),
                     language="ar",
