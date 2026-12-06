@@ -65,7 +65,10 @@ class DualBrainAudioGate:
 
     def _transcribe_arabic_fast(self, audio_array: np.ndarray):
         with self._asr_lock:
-            if "faster_whisper" in str(getattr(self.asr, "backend", "")) and getattr(self.asr, "model", None) is not None:
+            if (
+                "faster_whisper" in str(getattr(self.asr, "backend", ""))
+                and getattr(self.asr, "model", None) is not None
+            ):
                 segments, _ = self.asr.model.transcribe(
                     audio_array.astype(np.float32),
                     language="ar",
