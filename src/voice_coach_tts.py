@@ -18,7 +18,10 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import edge_tts
 import librosa
 import numpy as np
-import sounddevice as sd
+try:
+    import sounddevice as sd
+except Exception:
+    sd = None
 import soundfile as sf
 
 MANIFEST_PATH = Path("configs/bengali_voice_bank.json")
