@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuranAI — Live Control Tower</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #020617;
+        --card: #0f172a;
+        --card-inner: #080f24;
+        --border: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --emerald: #34d399;
+        --sky: #38bdf8;
+        --amber: #fbbf24;
+        --rose: #fb7185;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Hind Siliguri", "Nirmala UI", "Segoe UI", sans-serif;
+        min-height: 100vh;
+        padding: 20px 16px;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 22px;
+        color: var(--emerald);
+        font-weight: 700;
+      }
+      .subtitle {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .badge-live {
+        background: rgba(16, 185, 129, 0.15);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+      }
+      .badge-off {
+        background: rgba(244, 63, 94, 0.15);
+        color: #fda4af;
+        border: 1px solid rgba(244, 63, 94, 0.35);
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #34d399;
+      }
+
+      .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      input,
+      select {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 7px 11px;
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--emerald);
+      }
+      input {
+        width: 220px;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .kpi-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .kpi-label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .kpi-val {
+        font-size: 26px;
+        font-weight: 700;
+        margin-top: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi-sub {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 3px;
+      }
+
+      /* Students Progress Panel */
+      .section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #cbd5e1;
+        margin: 18px 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .students-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .student-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        cursor: pointer;
+        transition: 0.15s;
+      }
+      .student-card:hover {
+        border-color: #475569;
+      }
+      .student-card.active {
+        border-color: var(--emerald);
+        box-shadow: 0 0 0 1px var(--emerald);
+      }
+      .student-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .student-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .ayah-dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .ayah-chip {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 5px;
+        font-weight: 600;
+        background: #1e293b;
+        color: #cbd5e1;
+      }
+      .ayah-chip.mastered {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+      }
+
+      .feed {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .empty-box {
+        background: var(--card);
+        border: 1px dashed #334155;
+        border-radius: 12px;
+        padding: 36px 20px;
+        text-align: center;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .empty-box code {
+        background: #1e293b;
+        color: var(--emerald);
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+
+      .log-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .log-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .pill-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+      }
+      .pill {
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #1e293b;
+        color: #e2e8f0;
+      }
+      .pill-indigo {
+        background: rgba(99, 102, 241, 0.18);
+        color: #a5b4fc;
+        border: 1px solid rgba(99, 102, 241, 0.3);
+      }
+      .pill-emerald {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+      .pill-sky {
+        background: rgba(56, 189, 248, 0.18);
+        color: #7dd3fc;
+      }
+      .pill-amber {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fcd34d;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+      .pill-rose {
+        background: rgba(244, 63, 94, 0.18);
+        color: #fda4af;
+        border: 1px solid rgba(244, 63, 94, 0.3);
+      }
+      .time-text {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .ar-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .box {
+        background: var(--card-inner);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .box-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .arabic-text {
+        font-family: "Amiri", "Traditional Arabic", serif;
+        font-size: 25px;
+        line-height: 2;
+        direction: rtl;
+        text-align: right;
+      }
+      .bn-text {
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .metrics-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 10px;
+      }
+      .audio-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #1e293b88;
+      }
+      audio {
+        height: 34px;
+        width: 320px;
+        max-width: 100%;
+      }
+      .btn-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button {
+        cursor: pointer;
+        border-radius: 8px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        font-family: inherit;
+        transition: 0.15s;
+      }
+      .btn-gold {
+        background: rgba(16, 185, 129, 0.18);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+      }
+      .btn-gold:hover {
+        background: rgba(16, 185, 129, 0.32);
+      }
+      .btn-reject {
+        background: #1e293b;
+        color: #cbd5e1;
+        border: 1px solid #334155;
+      }
+      .btn-reject:hover {
+        background: rgba(244, 63, 94, 0.25);
+        color: #fda4af;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <div class="title-row">
+            <h1>QuranAI Live Control Tower</h1>
+            <span id="conn-badge" class="badge badge-off">CONNECTING...</span>
+          </div>
+          <p class="subtitle">
+            রিয়েল-টাইম শিক্ষার্থী প্রগ্রেস, তিলাওয়াত, এআই গার্ডরেইল ও অডিও
+            মনিটরিং
+          </p>
+        </div>
+        <div class="controls">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="শিক্ষার্থীর নাম বা আয়াত খুঁজুন..."
+          />
+          <select id="route-filter">
+            <option value="ALL">সব ইভেন্ট</option>
+            <option value="ARABIC_RECITATION">শুধু আরবি তিলাওয়াত</option>
+            <option value="BENGALI_CONVERSATION">শুধু বাংলা কোচিং</option>
+            <option value="GUARDRAIL_BLOCKED">শুধু Guardrail ব্লক</option>
+          </select>
+        </div>
+      </header>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">মোট রেকর্ডকৃত টার্ন</div>
+          <div id="kpi-total" class="kpi-val">0</div>
+          <div id="kpi-students" class="kpi-sub">নিবন্ধিত শিক্ষার্থী: 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">গড় তিলাওয়াত স্কোর</div>
+          <div id="kpi-score" class="kpi-val" style="color: var(--emerald)">
+            0.0%
+          </div>
+          <div id="kpi-pass" class="kpi-sub">পাস রেট: 0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">গড় এআই ল্যাটেন্সি</div>
+          <div id="kpi-latency" class="kpi-val" style="color: var(--sky)">
+            0.00s
+          </div>
+          <div class="kpi-sub">Faster-Whisper + Gate</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Guardrail ব্লক</div>
+          <div id="kpi-guard" class="kpi-val" style="color: var(--amber)">
+            0
+          </div>
+          <div class="kpi-sub">Injection / Out-of-Scope</div>
+        </div>
+      </section>
+
+      <!-- Students Progress Section -->
+      <div class="section-title">
+        <span
+          >👥 শিক্ষার্থীদের প্রোফাইল ও প্রগ্রেস (data/user_progress.json — ক্লিক
+          করলে ফিল্টার হবে)</span
+        >
+        <button
+          id="clear-student-btn"
+          class="btn-reject"
+          style="display: none"
+          onclick="selectStudent('')"
+        >
+          সব শিক্ষার্থী দেখুন
+        </button>
+      </div>
+      <section id="students-grid" class="students-grid"></section>
+
+      <div class="section-title">
+        <span>📡 লাইভ সেশন ফিড (sessions_log.jsonl)</span>
+      </div>
+      <section id="feed" class="feed"></section>
+    </div>
+
+    <script>
+      let allLogs = [];
+      let allStudents = [];
+      let selectedStudent = "";
+      const curatedMap = {};
+
+      const feedEl = document.getElementById("feed");
+      const studentsEl = document.getElementById("students-grid");
+      const clearStudentBtn = document.getElementById("clear-student-btn");
+      const searchEl = document.getElementById("search-input");
+      const filterEl = document.getElementById("route-filter");
+      const connBadge = document.getElementById("conn-badge");
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function audioUrl(pathStr) {
+        const fname = String(pathStr || "")
+          .split(/[\\/]/)
+          .pop();
+        return `/api/audio/${encodeURIComponent(fname)}`;
+      }
+
+      function formatTime(iso) {
+        if (!iso) return "";
+        try {
+          return new Date(iso).toLocaleTimeString("bn-BD", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+        } catch {
+          return iso;
+        }
+      }
+
+      function scoreClass(score) {
+        if (score >= 90) return "pill-emerald";
+        if (score >= 75) return "pill-amber";
+        return "pill-rose";
+      }
+
+      window.selectStudent = function (name) {
+        selectedStudent = selectedStudent === name ? "" : name;
+        clearStudentBtn.style.display = selectedStudent
+          ? "inline-block"
+          : "none";
+        renderStudents();
+        renderFeed();
+      };
+
+      function renderStudents() {
+        if (!allStudents.length) {
+          studentsEl.innerHTML = `<div class="empty-box" style="grid-column: 1/-1; padding: 18px;">এখনো কোনো শিক্ষার্থীর প্রোফাইল সেভ হয়নি।</div>`;
+          return;
+        }
+        studentsEl.innerHTML = allStudents
+          .map((s) => {
+            const isActive = selectedStudent === s.student_name;
+            const chips = s.ayahs
+              .map(
+                (a) =>
+                  `<span class="ayah-chip ${a.status === "mastered" ? "mastered" : ""}">আয়াত ${esc(a.ayah)}: ${a.best_score}%</span>`,
+              )
+              .join("");
+            return `
+          <div class="student-card ${isActive ? "active" : ""}" onclick="selectStudent('${esc(s.student_name)}')">
+            <div class="student-head">
+              <span class="student-name">👤 ${esc(s.student_name)}</span>
+              <span class="pill pill-emerald">গড় ${s.avg_best_score}%</span>
+            </div>
+            <div style="font-size:12px; color:#94a3b8;">
+              Mastered: <strong style="color:#fff;">${s.mastered_count}/7</strong> &nbsp;|&nbsp; মোট চেষ্টা: <strong style="color:#fff;">${s.total_attempts}</strong> বার
+            </div>
+            <div class="ayah-dots">${chips}</div>
+          </div>`;
+          })
+          .join("");
+      }
+
+      function updateKPIs() {
+        const total = allLogs.length;
+        const recs = allLogs.filter((l) => l.route === "ARABIC_RECITATION");
+        const avgScore = recs.length
+          ? (
+              recs.reduce((s, r) => s + (Number(r.score_pct) || 0), 0) /
+              recs.length
+            ).toFixed(1)
+          : "0.0";
+        const passRate = recs.length
+          ? Math.round(
+              (recs.filter((r) => r.passed).length / recs.length) * 100,
+            )
+          : 0;
+        const latVals = allLogs
+          .map((l) => Number(l.inference_latency_sec ?? l.llm_latency_sec ?? 0))
+          .filter((v) => v > 0);
+        const avgLat = latVals.length
+          ? (latVals.reduce((a, b) => a + b, 0) / latVals.length).toFixed(2)
+          : "0.00";
+        const blocks = allLogs.filter(
+          (l) =>
+            l.guardrail_flag &&
+            !["OK", "REPEATED_QUERY"].includes(l.guardrail_flag),
+        ).length;
+
+        document.getElementById("kpi-total").textContent = total;
+        document.getElementById("kpi-students").textContent =
+          `নিবন্ধিত শিক্ষার্থী: ${allStudents.length}`;
+        document.getElementById("kpi-score").textContent = `${avgScore}%`;
+        document.getElementById("kpi-pass").textContent =
+          `পাস রেট: ${passRate}%`;
+        document.getElementById("kpi-latency").textContent = `${avgLat}s`;
+        document.getElementById("kpi-guard").textContent = blocks;
+      }
+
+      function getFilteredLogs() {
+        const q = searchEl.value.trim().toLowerCase();
+        const rf = filterEl.value;
+        return allLogs.filter((item) => {
+          if (
+            selectedStudent &&
+            (item.student_name || "").toLowerCase() !==
+              selectedStudent.toLowerCase()
+          ) {
+            return false;
+          }
+          if (rf === "GUARDRAIL_BLOCKED") {
+            if (
+              !item.guardrail_flag ||
+              ["OK", "REPEATED_QUERY"].includes(item.guardrail_flag)
+            )
+              return false;
+          } else if (rf !== "ALL" && item.route !== rf) {
+            return false;
+          }
+          if (q) {
+            const hay =
+              `${item.student_name || ""} আয়াত ${item.ayah || ""} ${item.user_text_bn || ""} ${item.predicted_text || ""}`.toLowerCase();
+            return hay.includes(q);
+          }
+          return true;
+        });
+      }
+
+      function renderFeed() {
+        const filtered = getFilteredLogs();
+        if (!filtered.length) {
+          feedEl.innerHTML = `<div class="empty-box">এই ফিল্টারে কোনো সেশন লগ পাওয়া যায়নি।<br/><code>python scripts/run_fatiha_coach.py</code> চালিয়ে তিলাওয়াত করলেই এখানে লাইভ চলে আসবে।</div>`;
+          return;
+        }
+        feedEl.innerHTML = filtered
+          .map((item, idx) => {
+            const student = esc(item.student_name || "demo_student");
+            const ayah = esc(item.ayah ?? "-");
+            const timeStr = esc(formatTime(item.timestamp_utc));
+
+            if (item.route === "ARABIC_RECITATION") {
+              const score = Number(item.score_pct || 0);
+              const curState = curatedMap[item.audio_path];
+              const goldLabel =
+                curState === "gold"
+                  ? "⭐ Gold সেভ হয়েছে"
+                  : "⭐ Gold Dataset-এ যোগ করুন";
+              const rejLabel =
+                curState === "reject" ? "🗑️ Rejected" : "🗑️ নয়েজি/বাদ";
+              return `
+            <article class="log-card">
+              <div class="log-top">
+                <div class="pill-group">
+                  <span class="pill">👤 ${student}</span>
+                  <span class="pill pill-indigo">আয়াত ${ayah}</span>
+                  <span class="pill pill-emerald">🎙️ তিলাওয়াত</span>
+                </div>
+                <span class="time-text">${timeStr}</span>
+              </div>
+              <div class="ar-grid">
+                <div class="box">
+                  <div class="box-label">সঠিক আয়াত (Expected)</div>
+                  <div class="arabic-text" style="color: #6ee7b7;">${esc(item.expected_uthmani)}</div>
+                </div>
+                <div class="box">
+                  <div class="box-label">শিক্ষার্থী যা পড়েছে (Predicted)</div>
+                  <div class="arabic-text" style="color: ${item.passed ? "#ffffff" : "#fcd34d"};">${esc(item.predicted_text || "(অস্পষ্ট / খালি)")}</div>
+                </div>
+              </div>
+              <div class="metrics-row">
+                <span class="pill ${scoreClass(score)}">স্কোর: ${score}%</span>
+                <span class="pill ${item.passed ? "pill-emerald" : "pill-rose"}">${item.passed ? "✅ পাস" : "⚠️ " + esc(item.reason || "retry")}</span>
+                <span class="pill">⏱️ ${esc(item.inference_latency_sec ?? 0)}s</span>
+                ${item.speech_sec_vad !== undefined ? `<span class="pill">🗣️ কণ্ঠ: ${esc(item.speech_sec_vad)}s</span>` : ""}
+                ${item.snr_db !== undefined ? `<span class="pill">📶 SNR: ${esc(item.snr_db)} dB</span>` : ""}
+                ${item.word_order_error ? `<span class="pill pill-rose">🔀 শব্দের ক্রম উল্টে গেছে</span>` : ""}
+                ${item.extra_words_count > 0 ? `<span class="pill pill-amber">➕ অতিরিক্ত শব্দ: ${esc(item.extra_words_count)}</span>` : ""}
+              </div>
+              ${
+                item.audio_path
+                  ? `
+                <div class="audio-row">
+                  <audio src="${audioUrl(item.audio_path)}" controls preload="none"></audio>
+                  <div class="btn-group">
+                    <button class="btn-gold" onclick="curateSample(${idx}, 'gold')">${goldLabel}</button>
+                    <button class="btn-reject" onclick="curateSample(${idx}, 'reject')">${rejLabel}</button>
+                  </div>
+                </div>`
+                  : ""
+              }
+            </article>`;
+            } else {
+              const flag = item.guardrail_flag || "OK";
+              const flagClass = flag !== "OK" ? "pill-amber" : "pill-emerald";
+              return `
+            <article class="log-card">
+              <div class="log-top">
+                <div class="pill-group">
+                  <span class="pill">👤 ${student}</span>
+                  <span class="pill pill-indigo">আয়াত ${ayah}</span>
+                  <span class="pill pill-sky">💬 বাংলা কোচিং</span>
+                </div>
+                <span class="time-text">${timeStr}</span>
+              </div>
+              <div class="box" style="margin-top: 10px;">
+                <div class="box-label">শিক্ষার্থী বলেছে:</div>
+                <div class="bn-text">${esc(item.user_text_bn)}</div>
+              </div>
+              <div class="box" style="margin-top: 8px;">
+                <div class="box-label" style="color: var(--emerald);">এআই কোচের উত্তর (${esc(item.coach_action || "CHAT")}):</div>
+                <div class="bn-text">${esc(item.coach_reply_bn)}</div>
+              </div>
+              <div class="metrics-row">
+                <span class="pill ${flagClass}">🛡️ ${esc(flag)}</span>
+                <span class="pill">Gate: ${esc(item.gate_latency_sec ?? 0)}s | LLM: ${esc(item.llm_latency_sec ?? 0)}s</span>
+              </div>
+            </article>`;
+            }
+          })
+          .join("");
+      }
+
+      window.curateSample = async function (filteredIdx, label) {
+        const item = getFilteredLogs()[filteredIdx];
+        if (!item || !item.audio_path) return;
+        try {
+          await fetch("/api/curate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              audio_path: item.audio_path,
+              student_name: item.student_name || "demo_student",
+              ayah: item.ayah || 1,
+              predicted_text: item.predicted_text || "",
+              score_pct: Number(item.score_pct) || 0,
+              label,
+            }),
+          });
+          curatedMap[item.audio_path] = label;
+          renderFeed();
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      async function loadStudents() {
+        try {
+          const res = await fetch("/api/students");
+          const data = await res.json();
+          allStudents = data.students || [];
+          renderStudents();
+          updateKPIs();
+        } catch {}
+      }
+
+      searchEl.addEventListener("input", renderFeed);
+      filterEl.addEventListener("change", renderFeed);
+
+      async function init() {
+        try {
+          const res = await fetch("/api/logs?limit=200");
+          const data = await res.json();
+          allLogs = data.logs || [];
+        } catch {}
+        await loadStudents();
+        renderFeed();
+
+        const es = new EventSource("/api/live-stream");
+        es.onopen = () => {
+          connBadge.className = "badge badge-live";
+          connBadge.innerHTML = '<span class="dot"></span> LIVE STREAM';
+        };
+        es.onerror = () => {
+          connBadge.className = "badge badge-off";
+          connBadge.textContent = "RECONNECTING...";
+        };
+        es.onmessage = async (ev) => {
+          try {
+            const obj = JSON.parse(ev.data);
+            allLogs.unshift(obj);
+            if (allLogs.length > 300) allLogs.pop();
+            await loadStudents();
+            renderFeed();
+          } catch {}
+        };
+      }
+
+      init();
+    </script>
+  </body>
+</html>
