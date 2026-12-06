@@ -47,3 +47,9 @@ reports/*.csv
 Thumbs.db
 project_summary.txt
 models/
+
+# Golden Audio Evaluation Datasets
+data/datasets/
+data/benchmark_juz30_report.json
+
+reports/

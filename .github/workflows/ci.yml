@@ -32,7 +32,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Lint with Ruff
-        run: ruff check src/ scripts/ tests/
+        run: ruff check src/ scripts/ tests/ api/
 
       - name: Run Unit Tests with Pytest
         run: pytest -v
