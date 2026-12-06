@@ -51,14 +51,8 @@ from src.recitation_evaluator import (
     FailureReason,
     RecitationEvaluator,
     bn_word_label,
-    check_if_wrong_ayah,
-    compute_recitation_score,
-    detect_word_and_harakat_errors,
-    normalize_arabic,
-    strip_diacritics,
 )
 from src.voice_coach_tts import (
-    CircuitBreaker,
     get_voice_bank_stats,
     play_qari_ayah,
     play_voice_clip,
