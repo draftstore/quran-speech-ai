@@ -1,4 +1,4 @@
-name: QuranAI CI
+﻿name: QuranAI CI
 
 on:
   push:
@@ -13,6 +13,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install Linux Audio & DSP System Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsndfile1 libportaudio2 ffmpeg
+
       - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
@@ -26,7 +31,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Lint with Ruff
-        run: ruff check scripts/ tests/
+        run: ruff check src/ scripts/ tests/
 
       - name: Run Unit Tests with Pytest
         run: pytest -v

@@ -4,7 +4,10 @@ import time
 from typing import Optional, Tuple
 
 import numpy as np
-import sounddevice as sd
+try:
+    import sounddevice as sd
+except Exception:
+    sd = None  # Headless server / CI safe fallback
 import speech_recognition as sr
 import torch
 
