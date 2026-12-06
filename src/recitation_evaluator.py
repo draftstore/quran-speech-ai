@@ -399,16 +399,23 @@ class RecitationEvaluator:
         pred_norm = normalize_arabic(pred_raw)
 
         if (
-            route in ("LOW_ENERGY_NOISE", "REJECT", "NON_QURAN", "HALLUCINATION")
+            route in ("LOW_ENERGY_NOISE", "REJECT", "HALLUCINATION")
             or speech_span_sec < 0.45
-            or not pred_norm
         ):
             lat = round(time.perf_counter() - t0, 2)
             return EvaluationResult(
                 passed=False,
                 score_pct=0.0,
-                primary_reason=FailureReason.LOW_AUDIO.value,
-                failure_reasons=[FailureReason.LOW_AUDIO],
+                primary_reason=(
+                    FailureReason.NON_QURAN.value
+                    if (route == "NON_QURAN" or not pred_norm)
+                    else FailureReason.LOW_AUDIO.value
+                ),
+                failure_reasons=[
+                    FailureReason.NON_QURAN
+                    if (route == "NON_QURAN" or not pred_norm)
+                    else FailureReason.LOW_AUDIO
+                ],
                 feedback_clips=["err_low_audio"],
                 error_summary="কণ্ঠস্বর স্পষ্ট বা যথেষ্ট জোরে শোনা যায়নি।",
                 feedback_bn="আমি আপনার কণ্ঠ স্পষ্ট শুনতে পাইনি। মাইক্রোফোনের আরেকটু কাছে এসে পরিষ্কারভাবে পড়ুন।",
