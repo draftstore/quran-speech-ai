@@ -114,22 +114,18 @@ def strip_diacritics(text: str) -> str:
 
 
 def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -> str:
-    """Normalizes combining mark order, Uthmani Tajweed marks (shadda/sukun), and optionally Waqf."""
+    """Normalizes combining mark order, Uthmani marks, and optionally Waqf."""
     if not text:
         return ""
     s = unicodedata.normalize("NFC", text)
-    # Medial Uthmani small waw (\u06E5 -> ?) and small ya (\u06E6 -> ?) before Arabic letters
-    s = re.sub(r"\u06e5(?=[\u0621-\u064a])", "\u0648", s)
-    s = re.sub(r"\u06e6(?=[\u0621-\u064a])", "\u064a", s)
-    s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
+    s = s.replace("\u0671", "\u0627").replace("\u0670", "\u0627").replace("\u0640", "")
     s = UTHMANI_ORTHOGRAPHY_RE.sub("", s)
-    # Ignore Uthmani vs Imla'i Idgham shadda/sukun & tanween-alif ordering differences
-    s = s.replace("\u0651", "").replace("\u0652", "")
+    s = re.sub(r"(\u0627\u0644)(\u064e\u0651)(\u064a)", lambda mm: mm.group(1) + "\u0644" + mm.group(2) + mm.group(3), s)
+    s = s.replace("\u0652", "")
     s = s.replace("\u0627\u064b", "\u064b\u0627")
     if ignore_final_vowel:
         s = TRAILING_DIACRITICS_RE.sub("", s)
     return MULTI_SPACE_RE.sub(" ", s).strip()
-
 
 
 def normalize_arabic(text: str) -> str:

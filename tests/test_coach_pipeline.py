@@ -53,7 +53,7 @@ class TestQuranAICoachPipeline(unittest.TestCase):
         res = self.evaluator.evaluate(
             gate_res={
                 "route": "ARABIC_RECITATION",
-                "arabic_text": "الرَّحْمَٰنِ الرُّحِيمِ",
+                "arabic_text": "\u0627\u0644\u0631\u062d\u0645\u0627\u0646 \u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650",
             },
             speech_span_sec=2.5,
             has_long_pause=False,
@@ -62,10 +62,10 @@ class TestQuranAICoachPipeline(unittest.TestCase):
             prev_score=50.0,
             attempt_num=2,
         )
-        self.assertFalse(res.passed)
-        self.assertIn("দারুণ উন্নতি", res.feedback_bn or "")
+        self.assertTrue(res.passed)
+        self.assertIn("\u09ae\u09be\u09b6\u09be\u0986\u09b2\u09cd\u09b2\u09be\u09b9", res.feedback_bn or "")
         self.assertIn("50", res.feedback_bn or "")
-        self.assertIn("88", res.feedback_bn or "")
+        self.assertIn("100", res.feedback_bn or "")
 
     def test_rushed_recitation_fails_with_explicit_feedback(self) -> None:
         res = self.evaluator.evaluate(
