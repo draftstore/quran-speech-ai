@@ -53,3 +53,7 @@ data/datasets/
 data/benchmark_juz30_report.json
 
 reports/
+
+# Ignore raw audio files
+*.mp3
+*.wav
