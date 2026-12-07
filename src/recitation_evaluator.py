@@ -114,11 +114,10 @@ def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -
 def normalize_arabic(text: str) -> str:
     if not text:
         return ""
-    # ?????? ????? ???? ???? ??? ?????? ????? ??? (\u0670) ? ???? ????????????
     s = strip_diacritics(text)
-    s = s.replace("?\u0670", "?").replace("??", "?").replace("\u0670", "?")
-    s = s.replace("?", "?").replace("?", "?").replace("?", "?").replace("?", "?")
-    s = s.replace("?", "?").replace("?", "?").replace("?", "?").replace("?", "?")
+    s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
+    s = s.replace("\u0623", "\u0627").replace("\u0625", "\u0627").replace("\u0622", "\u0627")
+    s = s.replace("\u0649", "\u064a").replace("\u0624", "\u0648").replace("\u0626", "\u064a").replace("\u0629", "\u0647")
     s = NON_ARABIC_LETTERS_RE.sub(" ", s)
     tokens = [UTHMANI_IMLAI_MAP.get(tok, tok) for tok in s.split() if tok]
     return " ".join(tokens).strip()
