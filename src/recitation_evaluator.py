@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import difflib
 import re
 import time
 import unicodedata
@@ -16,12 +17,29 @@ MULTI_SPACE_RE = re.compile(r"\s+")
 # Standard Imla'i <-> Uthmani orthographic equivalents for Surah Fatiha
 UTHMANI_IMLAI_MAP: Dict[str, str] = {
     "\u0627\u0644\u064a\u0644": "\u0627\u0644\u0644\u064a\u0644",
-    "الرحمان": "الرحمن",
-    "رحمان": "رحمن",
-    "ملك": "مالك",
-    "الصرط": "الصراط",
-    "صرط": "صراط",
-    "العلمين": "العالمين",
+    "\u0627\u0644\u0631\u062d\u0645\u0627\u0646": "\u0627\u0644\u0631\u062d\u0645\u0646",
+    "\u0631\u062d\u0645\u0627\u0646": "\u0631\u062d\u0645\u0646",
+    "\u0645\u0644\u0643": "\u0645\u0627\u0644\u0643",
+    "\u0627\u0644\u0635\u0631\u0637": "\u0627\u0644\u0635\u0631\u0627\u0637",
+    "\u0635\u0631\u0637": "\u0635\u0631\u0627\u0637",
+    "\u0627\u0644\u0639\u0644\u0645\u064a\u0646": "\u0627\u0644\u0639\u0627\u0644\u0645\u064a\u0646",
+    "\u0647\u0627\u0630\u0627": "\u0647\u0630\u0627",
+    "\u0628\u0647\u0627\u0630\u0627": "\u0628\u0647\u0630\u0627",
+    "\u0648\u0647\u0627\u0630\u0627": "\u0648\u0647\u0630\u0627",
+    "\u0647\u0627\u0630\u0647": "\u0647\u0630\u0647",
+    "\u0630\u0627\u0644\u0643": "\u0630\u0644\u0643",
+    "\u0628\u0630\u0627\u0644\u0643": "\u0628\u0630\u0644\u0643",
+    "\u0641\u0630\u0627\u0644\u0643": "\u0641\u0630\u0644\u0643",
+    "\u0648\u0630\u0627\u0644\u0643": "\u0648\u0630\u0644\u0643",
+    "\u0630\u0627\u0644\u0643\u0645": "\u0630\u0644\u0643\u0645",
+    "\u0627\u0644\u0627\u0647": "\u0627\u0644\u0647",
+    "\u0647\u0627\u0648\u0644\u0627\u0621": "\u0647\u0648\u0644\u0627\u0621",
+    "\u0627\u0648\u0644\u0627\u064a\u0643": "\u0627\u0648\u0644\u064a\u0643",
+    "\u0644\u0627\u0643\u0646": "\u0644\u0643\u0646",
+    "\u0648\u0644\u0627\u0643\u0646": "\u0648\u0644\u0643\u0646",
+    "\u064a\u0627\u0627\u064a\u0647\u0627": "\u064a\u0627 \u0627\u064a\u0647\u0627",
+    "\u064a\u0627\u0627\u064a\u062a\u0647\u0627": "\u064a\u0627 \u0627\u064a\u062a\u0647\u0627",
+    "\u064a\u0627\u0644\u064a\u062a\u0646\u064a": "\u064a\u0627 \u0644\u064a\u062a\u0646\u064a",
 }
 
 WORD_LABELS_BN: Dict[str, str] = {
@@ -96,15 +114,18 @@ def strip_diacritics(text: str) -> str:
 
 
 def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -> str:
-    """Normalizes combining mark order, Uthmani alif/dagger-alif/tatweel, and optionally Waqf."""
+    """Normalizes combining mark order, Uthmani Tajweed marks (shadda/sukun), and optionally Waqf."""
     if not text:
         return ""
     s = unicodedata.normalize("NFC", text)
+    # Medial Uthmani small waw (\u06E5 -> ?) and small ya (\u06E6 -> ?) before Arabic letters
+    s = re.sub(r"\u06e5(?=[\u0621-\u064a])", "\u0648", s)
+    s = re.sub(r"\u06e6(?=[\u0621-\u064a])", "\u064a", s)
     s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
     s = UTHMANI_ORTHOGRAPHY_RE.sub("", s)
-    for _harakat in ("\u064e", "\u064f", "\u0650"):
-        for _marks in (_harakat + "\u0651", "\u0651" + _harakat):
-            s = s.replace("\u0627\u0644" + _marks, "\u0627\u0644\u0644" + _marks)
+    # Ignore Uthmani vs Imla'i Idgham shadda/sukun & tanween-alif ordering differences
+    s = s.replace("\u0651", "").replace("\u0652", "")
+    s = s.replace("\u0627\u064b", "\u064b\u0627")
     if ignore_final_vowel:
         s = TRAILING_DIACRITICS_RE.sub("", s)
     return MULTI_SPACE_RE.sub(" ", s).strip()
@@ -114,13 +135,31 @@ def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -
 def normalize_arabic(text: str) -> str:
     if not text:
         return ""
-    s = strip_diacritics(text)
+    s = unicodedata.normalize("NFC", text)
+    # Handle Uthmani tatweel + optional diacritics/marks + hamza-above (e.g. ?????????, ??????????????, ??????????????)
+    s = re.sub(r"(?:\u0649|\u064a\u0652?)\u0640[\u064B-\u0653\u06D6-\u06ED]*\u0654", "\u064a\u064a", s)
+    s = re.sub(r"\u0640[\u064B-\u0653\u06D6-\u06ED]*\u0654[\u064B-\u0653]*\u0627", "\u0627", s)
+    s = re.sub(r"\u0640[\u064B-\u0653\u06D6-\u06ED]*\u0654\u0650|\u0640\u0650\u0654", "\u064a", s)
+    s = re.sub(r"\u0640[\u064B-\u0653\u06D6-\u06ED]*\u0654", "\u0627", s)
+    # Handle Uthmani medial silent alif with rounded zero (e.g. ??????????)
+    s = re.sub(r"\u0627\u06df(?=[\u0621-\u064a])", "", s)
+    # Handle double-hamza ONLY after ?/? (never plain ?, preserving ??????/????/????????)
+    s = re.sub(r"[\u0623\u0625][\u064B-\u065F]*[\u0621\u0623\u0625\u0626]", "\u0627\u0627", s)
+    # Convert Uthmani special forms BEFORE strip_diacritics removes \u0670
+    s = s.replace("\u0648\u0670", "\u0627")
+    s = re.sub(r"\u0649\u0670[\u064B-\u065F]*(?=[\u0621-\u064A])", "\u0627", s)
+    s = s.replace("\u0649\u0670", "\u0649")
+    s = s.replace("\u0627\u0670", "\u0627")
     s = s.replace("\u0670", "\u0627").replace("\u0671", "\u0627").replace("\u0640", "")
+    s = strip_diacritics(s)
+    # Uthmani standalone hamza + alif (e.g. ?????????? -> ?????, ????????? -> ?????)
+    s = s.replace("\u0621\u0627", "\u0627").replace("\u0621\u0623", "\u0627\u0627").replace("\u0621\u0625", "\u0627\u0627")
     s = s.replace("\u0623", "\u0627").replace("\u0625", "\u0627").replace("\u0622", "\u0627")
     s = s.replace("\u0649", "\u064a").replace("\u0624", "\u0648").replace("\u0626", "\u064a").replace("\u0629", "\u0647")
     s = NON_ARABIC_LETTERS_RE.sub(" ", s)
-    tokens = [UTHMANI_IMLAI_MAP.get(tok, tok) for tok in s.split() if tok]
-    return " ".join(tokens).strip()
+    s = re.sub(r"\b([\u0648\u0641\u0628\u0644]?)\u0627\u0644\u064a\u0644\b", lambda m: m.group(1) + "\u0627\u0644\u0644\u064a\u0644", s)
+    mapped = [UTHMANI_IMLAI_MAP.get(tok, tok) for tok in s.split() if tok]
+    return " ".join(" ".join(mapped).split()).strip()
 
 
 def bn_word_label(ar_word: str) -> str:
@@ -167,22 +206,132 @@ def _levenshtein_words(
     return dp[n][m], ops
 
 
+_PHONETIC_TRANS = str.maketrans({
+    "\u0630": "\u0632",  # ? -> ?
+    "\u062b": "\u0633",  # ? -> ?
+    "\u0638": "\u0636",  # ? -> ?
+    "\u0637": "\u062a",  # ? -> ?
+    "\u0642": "\u0643",  # ? -> ?
+    "\u0635": "\u0633",  # ? -> ?
+    "\u0621": "",        # standalone hamza
+})
+
+
+def _phonetic_key(word: str) -> str:
+    return word.translate(_PHONETIC_TRANS)
+
+
+def _is_asr_phonetic_match(raw_e: str, ew_s: str, pw_s: str) -> bool:
+    if not ew_s or not pw_s:
+        return False
+    pk_e = _phonetic_key(ew_s)
+    pk_p = _phonetic_key(pw_s)
+    if len(pk_e) >= 2 and pk_e == pk_p:
+        return True
+    # Connected-speech silent Alif Wasla (e.g. ???????? -> ???)
+    if raw_e.startswith("\u0671") and ew_s.startswith("\u0627") and len(ew_s) >= 3:
+        pk_e_no_alif = _phonetic_key(ew_s[1:])
+        if pk_e_no_alif == pk_p or (
+            len(pk_e_no_alif) >= 2
+            and difflib.SequenceMatcher(None, pk_e_no_alif, pk_p).ratio() >= 0.80
+        ):
+            return True
+    # Exact consonant match with 1 inserted/dropped Arabic long-vowel (?/?/?) on 3+ letter words (e.g. ??? -> ????)
+    if len(pk_e) >= 3 and len(pk_p) >= 3 and abs(len(pk_e) - len(pk_p)) == 1:
+        short_w, long_w = (pk_e, pk_p) if len(pk_e) < len(pk_p) else (pk_p, pk_e)
+        for idx_v, ch in enumerate(long_w):
+            if ch in ("\u0627", "\u0648", "\u064a") and (long_w[:idx_v] + long_w[idx_v + 1 :]) == short_w:
+                return True
+    # 1-char ASR vowel-insertion / slip tolerance on 4+ letter words (e.g. ??????, ?????)
+    if len(pk_e) >= 4 and len(pk_p) >= 4:
+        if difflib.SequenceMatcher(None, pk_e, pk_p).ratio() >= 0.80:
+            return True
+    return False
+
+
 def detect_word_and_harakat_errors(
-    expected_uthmani: str, predicted_text: str
+    expected_uthmani: str, predicted_text: str, strict_mode: bool = False
 ) -> Tuple[List[str], List[Dict[str, str]], List[str], List[Dict[str, str]], bool]:
     # Filter out standalone Waqf/punctuation marks (e.g. ۚ) before alignment
-    exp_raw_words = [
-        w for w in (expected_uthmani or "").strip().split() if normalize_arabic(w)
+    exp_pairs = [
+        (w, tok)
+        for w in (expected_uthmani or "").strip().split()
+        for tok in normalize_arabic(w).split()
     ]
-    pred_raw_words = [
-        w for w in (predicted_text or "").strip().split() if normalize_arabic(w)
+    pred_pairs = [
+        (w, tok)
+        for w in (predicted_text or "").strip().split()
+        for tok in normalize_arabic(w).split()
     ]
+    exp_raw_words = [p[0] for p in exp_pairs]
+    exp_norm = [p[1] for p in exp_pairs]
+    pred_raw_words = [p[0] for p in pred_pairs]
+    pred_norm = [p[1] for p in pred_pairs]
 
-    exp_norm = [normalize_arabic(w) for w in exp_raw_words]
-    pred_norm = [normalize_arabic(w) for w in pred_raw_words]
+    # Allow optional Bismillah prefix on Ayah 1 when not recited in isolated ayah audio
+    _bismillah = ["\u0628\u0633\u0645", "\u0627\u0644\u0644\u0647", "\u0627\u0644\u0631\u062d\u0645\u0646", "\u0627\u0644\u0631\u062d\u064a\u0645"]
+    if len(exp_norm) > 4 and exp_norm[:4] == _bismillah and pred_norm[:1] != ["\u0628\u0633\u0645"]:
+        exp_raw_words = exp_raw_words[4:]
+        exp_norm = exp_norm[4:]
 
     if not exp_norm:
         return [], [], pred_raw_words, [], False
+
+    # Collapse Whisper 30s chunk-boundary verbatim repetitions (>= 3 words) not present in expected
+    exp_joined_str = " ".join(exp_norm)
+    dedup_raw: List[str] = []
+    dedup_norm: List[str] = []
+    idx_d = 0
+    while idx_d < len(pred_norm):
+        collapsed = False
+        max_k = (len(pred_norm) - idx_d) // 2
+        for k in range(max_k, 2, -1):
+            chunk = pred_norm[idx_d : idx_d + k]
+            if chunk == pred_norm[idx_d + k : idx_d + 2 * k]:
+                phrase = " ".join(chunk)
+                if f"{phrase} {phrase}" not in exp_joined_str:
+                    dedup_raw.extend(pred_raw_words[idx_d : idx_d + k])
+                    dedup_norm.extend(chunk)
+                    idx_d += 2 * k
+                    collapsed = True
+                    break
+        if not collapsed:
+            dedup_raw.append(pred_raw_words[idx_d])
+            dedup_norm.append(pred_norm[idx_d])
+            idx_d += 1
+    pred_raw_words, pred_norm = dedup_raw, dedup_norm
+
+    # Align exact space-splits (e.g. "?? ??" -> "????") and space-merges (e.g. "??????" -> "??? ???")
+    exp_set = set(exp_norm)
+    merged_raw: List[str] = []
+    merged_norm: List[str] = []
+    j_m = 0
+    while j_m < len(pred_norm):
+        if j_m + 1 < len(pred_norm) and (pred_norm[j_m] + pred_norm[j_m + 1]) in exp_set:
+            merged_raw.append(pred_raw_words[j_m] + pred_raw_words[j_m + 1])
+            merged_norm.append(pred_norm[j_m] + pred_norm[j_m + 1])
+            j_m += 2
+        else:
+            merged_raw.append(pred_raw_words[j_m])
+            merged_norm.append(pred_norm[j_m])
+            j_m += 1
+    pred_raw_words, pred_norm = merged_raw, merged_norm
+
+    exp_bigrams = {
+        exp_norm[i] + exp_norm[i + 1]: (exp_norm[i], exp_norm[i + 1])
+        for i in range(len(exp_norm) - 1)
+    }
+    split_raw: List[str] = []
+    split_norm: List[str] = []
+    for rw, nw in zip(pred_raw_words, pred_norm):
+        if nw not in exp_set and nw in exp_bigrams:
+            p1, p2 = exp_bigrams[nw]
+            split_raw.extend([p1, p2])
+            split_norm.extend([p1, p2])
+        else:
+            split_raw.append(rw)
+            split_norm.append(nw)
+    pred_raw_words, pred_norm = split_raw, split_norm
 
     _, ops = _levenshtein_words(exp_norm, pred_norm)
 
@@ -212,7 +361,9 @@ def detect_word_and_harakat_errors(
             comp_p = _normalize_harakat_comparable(
                 raw_p, ignore_final_vowel=is_waqf_word
             )
-            has_pred_diacritics = bool(ARABIC_DIACRITICS_RE.search(raw_p))
+            pred_vowel_marks = re.findall(r'[\u064B-\u0650]', comp_p)
+            base_len = len(strip_diacritics(comp_p))
+            has_pred_diacritics = len(pred_vowel_marks) >= max(2, base_len - 1)
             if (
                 has_pred_diacritics
                 and strip_diacritics(comp_e) == strip_diacritics(comp_p)
@@ -228,13 +379,30 @@ def detect_word_and_harakat_errors(
             exp_idx += 1
             pred_idx += 1
         elif op_type == "sub":
-            wrong_words.append(
-                {
-                    "label": bn_word_label(raw_e),
-                    "expected": raw_e,
-                    "predicted": raw_p,
-                }
+            ew_s, pw_s = ew or "", pw or ""
+            is_waqf_tanween_alif = (
+                "\u064b" in raw_e
+                and ew_s.endswith("\u0627")
+                and ew_s[:-1] == pw_s
             )
+            is_alif_maqsura_equiv = (
+                ("\u0649" in raw_e and ew_s.endswith("\u064a") and pw_s.endswith("\u0627") and ew_s[:-1] == pw_s[:-1])
+                or (pw_s.endswith("\u064a") and ew_s.endswith("\u0627") and ew_s[:-1] == pw_s[:-1])
+            )
+            is_uthmani_dropped_ya = ("\u0650" in raw_e[-2:] and pw_s == ew_s + "\u064a")
+            is_interrogative_ma = (ew_s in {"\u0641\u064a\u0645", "\u0639\u0645", "\u0645\u0645", "\u0628\u0645"} and pw_s == ew_s + "\u0627")
+            is_dropped_alif_maqsura = ("\u0649" in raw_e and ew_s.endswith("\u064a") and len(ew_s) >= 4 and ew_s[:-1] == pw_s)
+            is_phonetic_ok = (not strict_mode) and (_is_asr_phonetic_match(raw_e, ew_s, pw_s) or is_dropped_alif_maqsura)
+            if is_waqf_tanween_alif or is_alif_maqsura_equiv or is_uthmani_dropped_ya or is_interrogative_ma or is_phonetic_ok:
+                matched_exp_positions.append(exp_idx)
+            else:
+                wrong_words.append(
+                    {
+                        "label": bn_word_label(raw_e),
+                        "expected": raw_e,
+                        "predicted": raw_p,
+                    }
+                )
             exp_idx += 1
             pred_idx += 1
         elif op_type == "del":
