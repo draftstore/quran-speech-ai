@@ -17,9 +17,15 @@ Write-Host "==> 3. Running Pytest regression suite..." -ForegroundColor Cyan
 $env:PYTHONPATH = "."
 pytest -q
 
-Write-Host "==> 4. Staging & committing changes..." -ForegroundColor Cyan
+Write-Host "==> 4. Staging & committing changes (with pre-commit re-stage support)..." -ForegroundColor Cyan
 git add .
-git commit -m "$Title" -m "$Body"
+try {
+    git commit -m "$Title" -m "$Body"
+} catch {
+    # pre-commit may reformat files on first pass; re-stage and commit once more
+    git add .
+    git commit -m "$Title" -m "$Body"
+}
 
 Write-Host "==> 5. Pushing branch to origin..." -ForegroundColor Cyan
 git push -u origin $Branch
