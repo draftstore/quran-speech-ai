@@ -61,9 +61,7 @@ def build_manifest() -> dict:
     )
 
     if len(merged) != len(integrity):
-        raise RuntimeError(
-            f"Row count mismatch after merge: {len(merged)} vs {len(integrity)}"
-        )
+        raise RuntimeError(f"Row count mismatch after merge: {len(merged)} vs {len(integrity)}")
 
     merged["source_archive"] = merged["file_path"].apply(extract_source_name)
     merged["revalidation_status"] = merged["revalidation_status"].fillna("NOT_REQUIRED")
@@ -78,9 +76,7 @@ def build_manifest() -> dict:
     merged["ml_usable"] = (merged["status"] == "PASS") | (
         merged["revalidation_status"].isin(USABLE_REVAL_STATUSES)
     )
-    merged["final_disposition"] = merged["ml_usable"].map(
-        {True: "USABLE", False: "QUARANTINED"}
-    )
+    merged["final_disposition"] = merged["ml_usable"].map({True: "USABLE", False: "QUARANTINED"})
     merged["final_details"] = merged["revalidation_details"].where(
         merged["revalidation_status"] != "NOT_REQUIRED",
         merged["details"],
@@ -123,15 +119,9 @@ def build_manifest() -> dict:
         "usable_percentage": round(usable_files / total_files * 100, 4),
         "usable_total_duration_hours": round(total_hours, 2),
         "initial_status_counts": (manifest["initial_status"].value_counts().to_dict()),
-        "revalidation_status_counts": (
-            manifest["revalidation_status"].value_counts().to_dict()
-        ),
-        "recovery_method_counts": (
-            manifest["recovery_method"].value_counts().to_dict()
-        ),
-        "quarantined_by_source": (
-            quarantined["source_archive"].value_counts().to_dict()
-        ),
+        "revalidation_status_counts": (manifest["revalidation_status"].value_counts().to_dict()),
+        "recovery_method_counts": (manifest["recovery_method"].value_counts().to_dict()),
+        "quarantined_by_source": (quarantined["source_archive"].value_counts().to_dict()),
     }
 
     with SUMMARY_JSON.open("w", encoding="utf-8") as file:
@@ -151,10 +141,7 @@ def main() -> None:
     print(f"ML Usable Files:         {summary['usable_audio_files']:,}")
     print(f"Quarantined Files:       {summary['quarantined_audio_files']:,}")
     print(f"Usable Rate:             {summary['usable_percentage']:.4f}%")
-    print(
-        f"Total Usable Audio:      "
-        f"{summary['usable_total_duration_hours']:,.2f} hours"
-    )
+    print(f"Total Usable Audio:      {summary['usable_total_duration_hours']:,.2f} hours")
     print("-" * 70)
     print(f"Master Manifest:  {MASTER_MANIFEST}")
     print(f"Quarantine List:  {QUARANTINE_REPORT}")

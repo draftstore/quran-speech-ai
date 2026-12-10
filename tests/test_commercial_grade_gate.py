@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 from src.hybrid_asr_engine import CommercialHybridEvaluator
 from src.recitation_evaluator import RecitationEvaluator, normalize_arabic
 
@@ -11,12 +11,30 @@ class TestCommercialGradeGate(unittest.TestCase):
         """All verified Uthmani-to-Imlai orthographic rules must remain locked."""
         pairs = [
             ("\u0630\u064e\u0670\u0644\u0650\u0643\u064e", "\u0630\u0644\u0643"),  # ذلك
-            ("\u0671\u0644\u0652\u062d\u064e\u064a\u064e\u0648\u0670\u0629\u064e", "\u0627\u0644\u062d\u064a\u0627\u0629"),  # الحياة
-            ("\u0645\u064e\u0640\u064e\u0654\u0627\u0628\u064b\u0627", "\u0645\u0622\u0628\u0627"),  # مآبا
-            ("\u0648\u064e\u0671\u0644\u0651\u064e\u064a\u0652\u0644\u0650", "\u0648\u0627\u0644\u0644\u064a\u0644"),  # والليل
-            ("\u0623\u064f\u0648\u06df\u0644\u064e\u0670\u0653\u0626\u0650\u0643\u064e", "\u0623\u0648\u0644\u0626\u0643"),  # أولئك
-            ("\u0628\u0650\u0645\u064f\u0635\u064e\u064a\u0652\u0637\u0650\u0631\u064d", "\u0628\u0645\u0633\u064a\u0637\u0631"),  # بمسيطر
-            ("\u0648\u064e\u062c\u0650\u0627\u06df\u0649\u0653\u0621\u064e", "\u0648\u062c\u064a\u0621"),  # وجيء
+            (
+                "\u0671\u0644\u0652\u062d\u064e\u064a\u064e\u0648\u0670\u0629\u064e",
+                "\u0627\u0644\u062d\u064a\u0627\u0629",
+            ),  # الحياة
+            (
+                "\u0645\u064e\u0640\u064e\u0654\u0627\u0628\u064b\u0627",
+                "\u0645\u0622\u0628\u0627",
+            ),  # مآبا
+            (
+                "\u0648\u064e\u0671\u0644\u0651\u064e\u064a\u0652\u0644\u0650",
+                "\u0648\u0627\u0644\u0644\u064a\u0644",
+            ),  # والليل
+            (
+                "\u0623\u064f\u0648\u06df\u0644\u064e\u0670\u0653\u0626\u0650\u0643\u064e",
+                "\u0623\u0648\u0644\u0626\u0643",
+            ),  # أولئك
+            (
+                "\u0628\u0650\u0645\u064f\u0635\u064e\u064a\u0652\u0637\u0650\u0631\u064d",
+                "\u0628\u0645\u0633\u064a\u0637\u0631",
+            ),  # بمسيطر
+            (
+                "\u0648\u064e\u062c\u0650\u0627\u06df\u0649\u0653\u0621\u064e",
+                "\u0648\u062c\u064a\u0621",
+            ),  # وجيء
         ]
         for uthmani, imlai in pairs:
             with self.subTest(uthmani=uthmani):
@@ -48,7 +66,9 @@ class TestCommercialGradeGate(unittest.TestCase):
             "arabic_text": "\u0625\u0646 \u0644\u0644\u0645\u062a\u0643\u064a\u0646 \u0645\u0641\u0627\u0632\u0627",
         }
         hybrid = CommercialHybridEvaluator(
-            fallback_transcriber=lambda audio, sr: "\u0625\u0646 \u0644\u0644\u0645\u062a\u0642\u064a\u0646 \u0645\u0641\u0627\u0632\u0627"
+            fallback_transcriber=lambda audio, sr: (
+                "\u0625\u0646 \u0644\u0644\u0645\u062a\u0642\u064a\u0646 \u0645\u0641\u0627\u0632\u0627"
+            )
         )
         out = hybrid.evaluate_with_cascade(
             tier1_gate_res=tier1_slip,

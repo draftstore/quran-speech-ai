@@ -49,11 +49,15 @@ def main() -> None:
     for route in app.routes:
         methods = getattr(route, "methods", set()) or set()
         path = getattr(route, "path", "")
-        if "POST" in methods and ("eval" in path.lower() or "recit" in path.lower() or "assess" in path.lower()):
+        if "POST" in methods and (
+            "eval" in path.lower() or "recit" in path.lower() or "assess" in path.lower()
+        ):
             eval_path = path
             break
 
-    assert eval_path is not None, f"No POST evaluation route found. Routes: {[getattr(r, 'path', '') for r in app.routes]}"
+    assert (
+        eval_path is not None
+    ), f"No POST evaluation route found. Routes: {[getattr(r, 'path', '') for r in app.routes]}"
     fname, payload = _find_or_make_wav()
 
     client = TestClient(app)

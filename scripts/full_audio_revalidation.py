@@ -53,11 +53,9 @@ FIELDS = [
 
 
 def remove_id3_metadata(data):
-
     offset = 0
 
     while data[offset : offset + 3] == b"ID3":
-
         header = data[offset : offset + 10]
 
         if len(header) < 10:
@@ -74,10 +72,7 @@ def remove_id3_metadata(data):
             raise ValueError("Invalid ID3 size")
 
         tag_size = (
-            (size_bytes[0] << 21)
-            | (size_bytes[1] << 14)
-            | (size_bytes[2] << 7)
-            | size_bytes[3]
+            (size_bytes[0] << 21) | (size_bytes[1] << 14) | (size_bytes[2] << 7) | size_bytes[3]
         )
 
         footer_size = 10 if version == 4 and flags & 0x10 else 0
@@ -93,7 +88,6 @@ def remove_id3_metadata(data):
     removed_bytes = offset
 
     if len(audio_data) >= 128 and audio_data[-128:-125] == b"TAG":
-
         audio_data = audio_data[:-128]
         removed_bytes += 128
 
@@ -109,7 +103,6 @@ def remove_id3_metadata(data):
 
 
 def decode_audio(audio_path):
-
     command = [
         FFMPEG,
         "-hide_banner",
@@ -140,15 +133,11 @@ def decode_audio(audio_path):
     ]
 
     with tempfile.TemporaryFile(dir=TEMP_DIR) as pcm:
-
-        process = subprocess.run(
-            command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT
-        )
+        process = subprocess.run(command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT)
 
         errors = process.stderr.decode("utf-8", errors="replace").strip()
 
         if process.returncode != 0 or errors:
-
             raise RuntimeError(errors or "FFmpeg decoding failed")
 
         pcm.seek(0, 2)
@@ -171,9 +160,7 @@ def decode_audio(audio_path):
 
 
 def positive_number(value):
-
     try:
-
         number = float(value)
 
         if math.isfinite(number) and number > 0:
@@ -186,7 +173,6 @@ def positive_number(value):
 
 
 def original_warning_difference(details):
-
     match = re.search(r"Expected (\d+) frames; decoded (\d+)", str(details))
 
     if not match:
@@ -207,7 +193,6 @@ def original_warning_difference(details):
 
 
 def validate_audio(row, audio_data):
-
     original_duration = positive_number(row.get("duration_seconds"))
 
     original_difference = original_warning_difference(row.get("details", ""))
@@ -227,28 +212,23 @@ def validate_audio(row, audio_data):
     }
 
     if isinstance(audio_data, Exception):
-
         result["final_status"] = "EXTRACTION_FAILED"
         result["details"] = str(audio_data)
 
         return result
 
     try:
-
         with tempfile.TemporaryDirectory(dir=TEMP_DIR) as directory:
-
             audio_path = Path(directory) / "sample.mp3"
 
             audio_path.write_bytes(audio_data)
 
             try:
-
                 duration = decode_audio(audio_path)
 
                 result["recovery_method"] = "FFMPEG"
 
             except RuntimeError as first_error:
-
                 cleaned_data, removed_bytes = remove_id3_metadata(audio_data)
 
                 if removed_bytes <= 0:
@@ -267,39 +247,27 @@ def validate_audio(row, audio_data):
             result["decoded_duration"] = round(duration, 6)
 
             if original_duration is not None:
-
-                difference = (
-                    abs(duration - original_duration) / original_duration
-                ) * 100
+                difference = (abs(duration - original_duration) / original_duration) * 100
 
                 result["duration_difference_percent"] = round(difference, 6)
 
                 if difference > DURATION_THRESHOLD:
-
                     result["final_status"] = "DURATION_REVIEW"
 
-                elif (
-                    original_difference is not None
-                    and original_difference > DURATION_THRESHOLD
-                ):
-
+                elif original_difference is not None and original_difference > DURATION_THRESHOLD:
                     result["final_status"] = "HEADER_DURATION_REVIEW"
 
                 else:
-
                     result["final_status"] = "DECODE_PASS"
 
             else:
-
                 result["final_status"] = "DECODED_UNVERIFIED"
 
     except subprocess.TimeoutExpired:
-
         result["final_status"] = "TIMEOUT"
         result["details"] = "FFmpeg exceeded timeout"
 
     except Exception as error:
-
         result["final_status"] = "DECODE_FAILED"
         result["details"] = str(error)
 
@@ -312,27 +280,22 @@ def validate_audio(row, audio_data):
 
 
 def load_checkpoint():
-
     completed = set()
     statistics = Counter()
 
     if OUTPUT_REPORT.exists():
-
         with open(OUTPUT_REPORT, "r", encoding="utf-8-sig", newline="") as file:
-
             reader = csv.DictReader(file)
 
             if reader.fieldnames != FIELDS:
                 raise ValueError("Checkpoint report has unexpected columns")
 
             for row in reader:
-
                 if (
                     row.get("file_path")
                     and row.get("final_status")
                     and row["file_path"] not in completed
                 ):
-
                     completed.add(row["file_path"])
 
                     statistics[row["final_status"]] += 1
@@ -341,7 +304,6 @@ def load_checkpoint():
 
 
 def save_checkpoint(writer, report_file, results):
-
     writer.writerows(results)
 
     report_file.flush()
@@ -353,46 +315,34 @@ def save_checkpoint(writer, report_file, results):
 # =====================================================
 
 
-def process_group(
-    archive_path, rows, executor, writer, report_file, progress, statistics
-):
-
+def process_group(archive_path, rows, executor, writer, report_file, progress, statistics):
     archive = None
 
     try:
-
         if archive_path:
-
             archive = zipfile.ZipFile(archive_path)
 
         for start in range(0, len(rows), BATCH_SIZE):
-
             batch = rows[start : start + BATCH_SIZE]
 
             futures = []
 
             for row in batch:
-
                 try:
-
                     location = row["file_path"]
 
                     if archive is not None:
-
                         member = location.split("::", 1)[1]
 
                         if "::" in member:
-
                             raise ValueError("Nested archive requires separate review")
 
                         audio_data = archive.read(member)
 
                     else:
-
                         audio_data = Path(location).read_bytes()
 
                 except Exception as error:
-
                     audio_data = error
 
                 future = executor.submit(validate_audio, row, audio_data)
@@ -402,7 +352,6 @@ def process_group(
             results = []
 
             for future in futures:
-
                 result = future.result()
 
                 results.append(result)
@@ -410,7 +359,6 @@ def process_group(
             save_checkpoint(writer, report_file, results)
 
             for result in results:
-
                 statistics[result["final_status"]] += 1
 
             progress.update(len(results))
@@ -432,7 +380,6 @@ def process_group(
             )
 
     finally:
-
         if archive is not None:
             archive.close()
 
@@ -443,7 +390,6 @@ def process_group(
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 70)
@@ -451,12 +397,10 @@ def main():
     print("=" * 70)
 
     if not FFMPEG:
-
         print("[ERROR] FFmpeg not found in PATH.")
         return
 
     if not INPUT_REPORT.is_file():
-
         print("[ERROR] Audio integrity report not found.")
         return
 
@@ -474,7 +418,7 @@ def main():
     pending = selected[~selected["file_path"].isin(completed)].copy()
 
     pending["archive_path"] = pending["file_path"].apply(
-        lambda value: (value.split("::", 1)[0] if "::" in value else "")
+        lambda value: value.split("::", 1)[0] if "::" in value else ""
     )
 
     print(f"FFmpeg: {FFMPEG}")
@@ -489,7 +433,6 @@ def main():
     print()
 
     if pending.empty:
-
         print("All selected audio already processed.")
         print(dict(statistics))
         return
@@ -497,26 +440,16 @@ def main():
     write_header = not OUTPUT_REPORT.exists() or OUTPUT_REPORT.stat().st_size == 0
 
     try:
-
         with open(OUTPUT_REPORT, "a", encoding="utf-8-sig", newline="") as report_file:
-
             writer = csv.DictWriter(report_file, fieldnames=FIELDS)
 
             if write_header:
-
                 writer.writeheader()
                 report_file.flush()
 
             with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-
-                with tqdm(
-                    total=len(pending), desc="Audio Revalidation", unit="file"
-                ) as progress:
-
-                    for archive_path, group in pending.groupby(
-                        "archive_path", sort=False
-                    ):
-
+                with tqdm(total=len(pending), desc="Audio Revalidation", unit="file") as progress:
+                    for archive_path, group in pending.groupby("archive_path", sort=False):
                         rows = group.to_dict("records")
 
                         process_group(
@@ -530,7 +463,6 @@ def main():
                         )
 
     except KeyboardInterrupt:
-
         print("\nRevalidation interrupted by user.")
         print("Saved checkpoints are preserved.")
         print("Run the same command to resume.")
@@ -544,13 +476,9 @@ def main():
     print(f"Total Processed: {sum(statistics.values()):,}")
 
     for status, count in sorted(statistics.items()):
-
         print(f"{status}: {count:,}")
 
-    print(
-        f"\nElapsed Time This Session: "
-        f"{(time.time() - start_time) / 60:.2f} minutes"
-    )
+    print(f"\nElapsed Time This Session: {(time.time() - start_time) / 60:.2f} minutes")
 
     print(f"Report Saved: {OUTPUT_REPORT}")
     print("FULL AUDIO REVALIDATION COMPLETED")

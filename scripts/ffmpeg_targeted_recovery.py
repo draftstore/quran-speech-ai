@@ -23,7 +23,6 @@ DURATION_THRESHOLD = 2.0
 
 
 def decode_audio_only(audio_path, sample_rate, channels):
-
     command = [
         FFMPEG,
         "-hide_banner",
@@ -55,15 +54,11 @@ def decode_audio_only(audio_path, sample_rate, channels):
     ]
 
     with tempfile.TemporaryFile(dir=TEMP_DIR) as pcm:
-
-        result = subprocess.run(
-            command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT
-        )
+        result = subprocess.run(command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT)
 
         error_message = result.stderr.decode("utf-8", errors="replace").strip()
 
         if result.returncode != 0 or error_message:
-
             raise RuntimeError(error_message or "Audio decoding failed")
 
         pcm.seek(0, 2)
@@ -84,7 +79,6 @@ def decode_audio_only(audio_path, sample_rate, channels):
 
 
 def recover_sample(row, archive, temp_directory):
-
     result = {
         "file_path": row["file_path"],
         "sample_category": row["sample_category"],
@@ -103,7 +97,6 @@ def recover_sample(row, archive, temp_directory):
     audio_path = temp_directory / "sample.mp3"
 
     try:
-
         member = row["file_path"].split("::", 1)[1]
 
         with archive.open(member) as source:
@@ -124,10 +117,7 @@ def recover_sample(row, archive, temp_directory):
         original_duration = row["soundfile_duration"]
 
         if pd.notna(original_duration) and float(original_duration) > 0:
-
-            difference = (
-                abs(duration - float(original_duration)) / float(original_duration)
-            ) * 100
+            difference = (abs(duration - float(original_duration)) / float(original_duration)) * 100
 
             result["duration_difference_percent"] = round(difference, 6)
 
@@ -137,28 +127,23 @@ def recover_sample(row, archive, temp_directory):
                 result["recovery_status"] = "RECOVERED"
 
         else:
-
             result["recovery_status"] = "DECODED_UNVERIFIED"
 
     except subprocess.TimeoutExpired:
-
         result["recovery_status"] = "TIMEOUT"
         result["details"] = "FFmpeg exceeded timeout"
 
     except Exception as error:
-
         result["recovery_status"] = "FAILED"
         result["details"] = str(error)
 
     finally:
-
         audio_path.unlink(missing_ok=True)
 
     return result
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 65)
@@ -183,9 +168,7 @@ def main():
         print("No failed audio found.")
         return
 
-    failed["archive_path"] = failed["file_path"].apply(
-        lambda value: value.split("::", 1)[0]
-    )
+    failed["archive_path"] = failed["file_path"].apply(lambda value: value.split("::", 1)[0])
 
     print(f"Failed Audio Selected: {len(failed)}")
     print(f"Affected Archives: {failed['archive_path'].nunique()}")
@@ -195,17 +178,12 @@ def main():
     results = []
 
     with tempfile.TemporaryDirectory(dir=TEMP_DIR) as directory:
-
         temp_directory = Path(directory)
 
         with tqdm(total=len(failed), desc="Targeted Recovery", unit="file") as progress:
-
             for archive_path, group in failed.groupby("archive_path"):
-
                 with zipfile.ZipFile(archive_path) as archive:
-
                     for _, row in group.iterrows():
-
                         results.append(recover_sample(row, archive, temp_directory))
 
                         progress.update(1)
@@ -229,17 +207,16 @@ def main():
     print(f"Failed: {stats.get('FAILED', 0)}")
     print(f"Timeout: {stats.get('TIMEOUT', 0)}")
 
-    print(f"Recovery Rate: " f"{recovered / len(report) * 100:.2f}%")
+    print(f"Recovery Rate: {recovered / len(report) * 100:.2f}%")
 
     remaining = report[report["recovery_status"] == "FAILED"]
 
     if not remaining.empty:
-
         print("\nREMAINING ERROR DETAILS")
 
         print(remaining[["file_path", "details"]].to_string(index=False))
 
-    print(f"\nElapsed Time: " f"{(time.time() - start_time) / 60:.2f} minutes")
+    print(f"\nElapsed Time: {(time.time() - start_time) / 60:.2f} minutes")
 
     print(f"Report Saved: {OUTPUT_REPORT}")
     print("TARGETED RECOVERY TEST COMPLETED")

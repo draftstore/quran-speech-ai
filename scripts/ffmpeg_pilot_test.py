@@ -29,17 +29,12 @@ stats = Counter()
 
 
 def select_samples():
-
     df = pd.read_csv(INPUT_REPORT, low_memory=False)
 
     errors = df[df["status"] == "DECODE_ERROR"].copy()
     warnings = df[df["status"] == "WARNING"].copy()
 
-    frames = (
-        warnings["details"]
-        .str.extract(r"Expected (\d+) frames; decoded (\d+)")
-        .astype(float)
-    )
+    frames = warnings["details"].str.extract(r"Expected (\d+) frames; decoded (\d+)").astype(float)
 
     warnings["difference_percent"] = (
         (frames[0] - frames[1]).abs() / frames[0].replace(0, float("nan"))
@@ -58,10 +53,7 @@ def select_samples():
     samples = []
 
     for category, group in groups:
-
-        selected = group.sample(
-            n=min(SAMPLE_SIZE, len(group)), random_state=RANDOM_SEED
-        ).copy()
+        selected = group.sample(n=min(SAMPLE_SIZE, len(group)), random_state=RANDOM_SEED).copy()
 
         selected["sample_category"] = category
         samples.append(selected)
@@ -72,7 +64,6 @@ def select_samples():
 
 
 def extract_audio(location, destination):
-
     parts = location.split("::")
 
     if len(parts) == 1:
@@ -80,30 +71,22 @@ def extract_audio(location, destination):
         return
 
     with tempfile.TemporaryDirectory(dir=TEMP_DIR) as nested_dir:
-
         current_archive = Path(parts[0])
 
         for index, member in enumerate(parts[1:]):
-
             is_last = index == len(parts[1:]) - 1
 
-            target = (
-                destination if is_last else Path(nested_dir) / f"nested_{index}.zip"
-            )
+            target = destination if is_last else Path(nested_dir) / f"nested_{index}.zip"
 
             with zipfile.ZipFile(current_archive) as archive:
-
                 with archive.open(member) as source:
-
                     with open(target, "wb") as output:
-
                         shutil.copyfileobj(source, output, length=1024 * 1024)
 
             current_archive = target
 
 
 def probe_audio(audio_path):
-
     command = [
         FFPROBE,
         "-v",
@@ -149,7 +132,6 @@ def probe_audio(audio_path):
 
 
 def decode_audio(audio_path, channels, sample_rate):
-
     command = [
         FFMPEG,
         "-hide_banner",
@@ -177,15 +159,11 @@ def decode_audio(audio_path, channels, sample_rate):
 
     # Temporary decoded PCM is automatically removed.
     with tempfile.TemporaryFile(dir=TEMP_DIR) as pcm:
-
-        result = subprocess.run(
-            command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT
-        )
+        result = subprocess.run(command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT)
 
         if result.returncode != 0 or result.stderr.strip():
             raise RuntimeError(
-                result.stderr.decode("utf-8", errors="replace").strip()
-                or "FFmpeg decoding failed"
+                result.stderr.decode("utf-8", errors="replace").strip() or "FFmpeg decoding failed"
             )
 
         pcm.seek(0, 2)
@@ -205,7 +183,6 @@ def decode_audio(audio_path, channels, sample_rate):
 
 
 def test_sample(row):
-
     result = {
         "file_path": row["file_path"],
         "sample_category": row["sample_category"],
@@ -227,9 +204,7 @@ def test_sample(row):
     stage = "EXTRACTION"
 
     try:
-
         with tempfile.TemporaryDirectory(dir=TEMP_DIR) as directory:
-
             extension = Path(row["file_path"]).suffix
 
             audio_path = Path(directory) / f"sample{extension}"
@@ -256,7 +231,6 @@ def test_sample(row):
             original_duration = row.get("duration_seconds")
 
             if pd.notna(original_duration) and float(original_duration) > 0:
-
                 difference = (
                     abs(duration - float(original_duration)) / float(original_duration)
                 ) * 100
@@ -264,24 +238,19 @@ def test_sample(row):
                 result["decoder_difference_percent"] = round(difference, 6)
 
                 if difference > WARNING_THRESHOLD:
-
                     result["new_status"] = "DURATION_REVIEW"
 
                 else:
-
                     result["new_status"] = "DECODE_PASS"
 
             else:
-
                 result["new_status"] = "DECODE_PASS"
 
     except subprocess.TimeoutExpired:
-
         result["new_status"] = "TIMEOUT"
         result["details"] = f"{stage}: exceeded {TIMEOUT}s"
 
     except Exception as error:
-
         result["new_status"] = f"{stage}_FAILED"
         result["details"] = str(error)
 
@@ -291,7 +260,6 @@ def test_sample(row):
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 65)
@@ -299,12 +267,10 @@ def main():
     print("=" * 65)
 
     if not FFMPEG or not FFPROBE:
-
         print("[ERROR] FFmpeg or FFprobe not found in PATH.")
         return
 
     if not INPUT_REPORT.is_file():
-
         print("[ERROR] Audio integrity report not found.")
         return
 
@@ -324,7 +290,6 @@ def main():
     for _, row in tqdm(
         samples.iterrows(), total=len(samples), desc="FFmpeg Pilot Test", unit="file"
     ):
-
         results.append(test_sample(row))
 
     report = pd.DataFrame(results)
@@ -351,7 +316,7 @@ def main():
 
     print(report["codec"].value_counts().to_string())
 
-    print(f"\nElapsed Time: " f"{(time.time() - start_time) / 60:.2f} minutes")
+    print(f"\nElapsed Time: {(time.time() - start_time) / 60:.2f} minutes")
 
     print(f"Report Saved: {OUTPUT_REPORT}")
     print("FFMPEG PILOT TEST COMPLETED")

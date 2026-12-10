@@ -51,9 +51,7 @@ def enhance_speech_audio(
     if len(x) >= frame_len * 4:
         window = np.hanning(frame_len).astype(np.float32)
         num_frames = 1 + (len(x) - frame_len) // hop
-        frames = np.stack(
-            [x[i * hop : i * hop + frame_len] * window for i in range(num_frames)]
-        )
+        frames = np.stack([x[i * hop : i * hop + frame_len] * window for i in range(num_frames)])
         stft = np.fft.rfft(frames, axis=1)
         mag = np.abs(stft)
         phase = np.angle(stft)
@@ -267,17 +265,11 @@ class BengaliCommandRouter:
             return "ASK_SCORE"
 
         # ৪. প্রগ্রেস রিপোর্ট
-        if any(
-            k in t
-            for k in ["প্রগ্রেস", "রিপোর্ট", "কোন লাইন", "কতদূর", "অবস্থা", "progress"]
-        ):
+        if any(k in t for k in ["প্রগ্রেস", "রিপোর্ট", "কোন লাইন", "কতদূর", "অবস্থা", "progress"]):
             return "PROGRESS_REPORT"
 
         # ৫. সঠিক তিলাওয়াত আবার শোনাও
-        if any(
-            k in t
-            for k in ["শোনাও", "শুনতে", "আবার বলো", "হুজুর", "কারী", "তিলাওয়াত শোনা"]
-        ):
+        if any(k in t for k in ["শোনাও", "শুনতে", "আবার বলো", "হুজুর", "কারী", "তিলাওয়াত শোনা"]):
             return "REPEAT_QARI"
 
         # ৬. সামনে আগাতে চাই না / আবার চেষ্টা করব (এটি NEXT-এর আগে চেক করতে হবে!)

@@ -12,9 +12,7 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MASTER_MANIFEST = PROJECT_ROOT / "reports" / "dataset_master_manifest.csv"
-SILVER_PARQUET = (
-    PROJECT_ROOT / "processed" / "manifests" / "dataset_silver_manifest.parquet"
-)
+SILVER_PARQUET = PROJECT_ROOT / "processed" / "manifests" / "dataset_silver_manifest.parquet"
 SILVER_SUMMARY_JSON = PROJECT_ROOT / "reports" / "silver_manifest_summary.json"
 
 BITRATE_RE = re.compile(r"[_\-\s]*\d+kbps$", re.IGNORECASE)
@@ -142,8 +140,7 @@ def build_silver_manifest() -> dict:
 
     sources = usable["file_path"].map(extract_source_dataset)
     parsed_rows = [
-        parse_metadata(fp, src)
-        for fp, src in zip(usable["file_path"], sources, strict=True)
+        parse_metadata(fp, src) for fp, src in zip(usable["file_path"], sources, strict=True)
     ]
     meta_df = pd.DataFrame(parsed_rows)
 
@@ -173,9 +170,7 @@ def build_silver_manifest() -> dict:
     silver["pronunciation_label"] = silver["pronunciation_label"].astype("boolean")
     silver["is_nested_zip"] = silver["is_nested_zip"].astype("bool")
     silver["size_bytes"] = silver["size_bytes"].astype("Int64")
-    silver["final_duration_seconds"] = silver["final_duration_seconds"].astype(
-        "float64"
-    )
+    silver["final_duration_seconds"] = silver["final_duration_seconds"].astype("float64")
 
     if silver["audio_id"].nunique() != len(silver):
         raise RuntimeError("Duplicate audio_id detected in silver manifest.")
@@ -208,14 +203,10 @@ def build_silver_manifest() -> dict:
         "total_hours": round(float(silver["final_duration_seconds"].sum()) / 3600, 2),
         "parquet_size_mb": round(SILVER_PARQUET.stat().st_size / (1024 * 1024), 2),
         "unique_sources": int(silver["source_dataset"].nunique()),
-        "unique_reciters_or_speakers": int(
-            silver["reciter_or_speaker"].nunique(dropna=True)
-        ),
+        "unique_reciters_or_speakers": int(silver["reciter_or_speaker"].nunique(dropna=True)),
         "surah_parsed_records": int(silver["surah_number"].notna().sum()),
         "ayah_parsed_records": int(silver["ayah_number"].notna().sum()),
-        "pronunciation_labeled_records": int(
-            silver["pronunciation_label"].notna().sum()
-        ),
+        "pronunciation_labeled_records": int(silver["pronunciation_label"].notna().sum()),
         "nested_zip_records": int(silver["is_nested_zip"].sum()),
         "by_source": by_source,
         "by_task": by_task,
@@ -246,10 +237,7 @@ def main() -> None:
     print("-" * 70)
     print("BREAKDOWN BY TASK TYPE:")
     for task, stats in summary["by_task"].items():
-        print(
-            f"  - {task:<26} {stats['files']:>9,} files | "
-            f"{stats['hours']:>8.2f} hrs"
-        )
+        print(f"  - {task:<26} {stats['files']:>9,} files | {stats['hours']:>8.2f} hrs")
     print("-" * 70)
     print(f"Silver Parquet: {SILVER_PARQUET}")
     print(f"Summary JSON:   {SILVER_SUMMARY_JSON}")

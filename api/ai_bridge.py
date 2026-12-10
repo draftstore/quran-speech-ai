@@ -69,9 +69,7 @@ def _enum_to_str(val: Any) -> Optional[str]:
     return str(getattr(val, "value", val))
 
 
-def _decode_audio_to_16k_mono(
-    raw_bytes: bytes, filename: str = "audio.wav"
-) -> np.ndarray:
+def _decode_audio_to_16k_mono(raw_bytes: bytes, filename: str = "audio.wav") -> np.ndarray:
     """Decode WAV/OGG/FLAC/MP3/WebM bytes into 16kHz mono float32 numpy array."""
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
@@ -167,9 +165,7 @@ class BridgeScheduler:
             return
         self._stop_event.clear()
         self.running = True
-        self._thread = threading.Thread(
-            target=self._loop, name="quranai-scheduler", daemon=True
-        )
+        self._thread = threading.Thread(target=self._loop, name="quranai-scheduler", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
@@ -314,9 +310,7 @@ class EvaluationResponse(BaseModel):
 
 
 class CoachChatRequest(BaseModel):
-    user_text_bn: str = Field(
-        ..., min_length=1, description="Student message in Bengali"
-    )
+    user_text_bn: str = Field(..., min_length=1, description="Student message in Bengali")
     session_context: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -324,9 +318,7 @@ def verify_api_key(x_api_key: Optional[str] = Header(default=None)) -> None:
     """Enforce X-API-Key when QURANAI_API_KEY is configured."""
     expected = os.getenv("QURANAI_API_KEY", "").strip()
     if expected and x_api_key != expected:
-        raise HTTPException(
-            status_code=401, detail="Invalid or missing X-API-Key header."
-        )
+        raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header.")
 
 
 cors_env = os.getenv(
@@ -439,9 +431,7 @@ async def evaluate_recitation(
     audio: UploadFile = File(..., description="Recitation audio (WAV/WebM/MP3/OGG)"),
     surah_id: int = Form(1, ge=1, le=114),
     ayah_id: int = Form(1, ge=1),
-    uthmani: Optional[str] = Form(
-        None, description="Required for Surah 2-114 dynamic evaluation"
-    ),
+    uthmani: Optional[str] = Form(None, description="Required for Surah 2-114 dynamic evaluation"),
     prev_score: Optional[float] = Form(None),
     attempt_num: int = Form(1, ge=1),
     has_long_pause: bool = Form(False),
@@ -464,14 +454,10 @@ async def evaluate_recitation(
         all_rules = [rule]
 
     raw_bytes = await audio.read()
-    audio_16k = _decode_audio_to_16k_mono(
-        raw_bytes, filename=audio.filename or "audio.wav"
-    )
+    audio_16k = _decode_audio_to_16k_mono(raw_bytes, filename=audio.filename or "audio.wav")
     duration_sec = round(float(len(audio_16k)) / TARGET_SR, 3)
     if duration_sec < 0.25:
-        raise HTTPException(
-            status_code=400, detail="Audio clip is too short (< 0.25s)."
-        )
+        raise HTTPException(status_code=400, detail="Audio clip is too short (< 0.25s).")
 
     snr_db = float(estimate_snr_db(audio_16k))
     gate_res = runtime.gate.analyze_turn(audio_16k, rule, all_rules)
@@ -507,7 +493,9 @@ async def evaluate_recitation(
         word_order_error=bool(eval_res.word_order_error),
         audio_duration_sec=duration_sec,
         snr_db=round(snr_db, 2),
-        transcript_ar=str(hybrid_out.transcript_used or gate_res.get("transcript", gate_res.get("text", "")) or ""),
+        transcript_ar=str(
+            hybrid_out.transcript_used or gate_res.get("transcript", gate_res.get("text", "")) or ""
+        ),
     )
 
 

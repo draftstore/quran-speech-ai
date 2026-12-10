@@ -22,9 +22,7 @@ from src.asr_engine import EnterpriseASREngine
 
 def main() -> None:
     rec_dir = ROOT / "recordings"
-    wavs = sorted(
-        rec_dir.glob("turn_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True
-    )[:5]
+    wavs = sorted(rec_dir.glob("turn_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]
     if not wavs:
         print("recordings/ ফোল্ডারে কোনো turn_*.wav ফাইল পাওয়া যায়নি।")
         return

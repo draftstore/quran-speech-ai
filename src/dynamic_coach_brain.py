@@ -209,9 +209,7 @@ class DynamicCoachBrain:
             return False
         for prev in user_turns[-3:]:
             if (
-                SequenceMatcher(
-                    None, prev.lower().strip(), user_text.lower().strip()
-                ).ratio()
+                SequenceMatcher(None, prev.lower().strip(), user_text.lower().strip()).ratio()
                 >= 0.82
             ):
                 return True

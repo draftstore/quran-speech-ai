@@ -23,9 +23,7 @@ import yaml
 # =====================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-GOLD_MANIFEST = (
-    PROJECT_ROOT / "processed" / "manifests" / "dataset_gold_asr_manifest.parquet"
-)
+GOLD_MANIFEST = PROJECT_ROOT / "processed" / "manifests" / "dataset_gold_asr_manifest.parquet"
 CONFIG_YAML = PROJECT_ROOT / "configs" / "gold_shard_config.yaml"
 SHARDS_BASE_DIR = PROJECT_ROOT / "processed" / "gold_shards"
 REPORTS_DIR = PROJECT_ROOT / "reports"
@@ -128,9 +126,7 @@ def transcode_audio_bytes(
     recovery_method: str,
 ) -> bytes:
     """Decode via FFmpeg to raw PCM, then encode in a seekable BytesIO buffer."""
-    payload = (
-        strip_id3_tags(raw_bytes) if recovery_method == "ID3_RECOVERY" else raw_bytes
-    )
+    payload = strip_id3_tags(raw_bytes) if recovery_method == "ID3_RECOVERY" else raw_bytes
 
     cmd = [
         ffmpeg_bin,
@@ -206,9 +202,7 @@ def build_shard_plan(df: pd.DataFrame, cfg: dict, mode: str) -> list[dict]:
             start = idx * shard_size
             end = min(start + shard_size, total_rows)
             shard_df = sub.iloc[start:end]
-            out_path = (
-                SHARDS_BASE_DIR / mode / split_name / f"{split_name}-{idx:05d}.parquet"
-            )
+            out_path = SHARDS_BASE_DIR / mode / split_name / f"{split_name}-{idx:05d}.parquet"
             plan.append(
                 {
                     "split": split_name,
@@ -343,9 +337,7 @@ def write_status_summary(plan: list[dict], mode: str, audio_format: str) -> dict
         "remaining_shards": len(plan) - len(completed),
         "total_planned_records": int(total_records),
         "completed_records": int(done_records),
-        "completion_percent": round(
-            (len(completed) / len(plan) * 100.0) if plan else 100.0, 2
-        ),
+        "completion_percent": round((len(completed) / len(plan) * 100.0) if plan else 100.0, 2),
         "total_disk_gb": round(total_size_mb / 1024.0, 3),
         "is_complete": len(completed) == len(plan),
     }

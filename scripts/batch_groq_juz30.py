@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import time
 from pathlib import Path
@@ -22,7 +22,9 @@ if OUT_PATH.exists():
                 rec = json.loads(line)
                 done.add((rec["qari"], int(rec["surah"])))
 
-tasks = [json.loads(line) for line in MANIFEST.read_text(encoding="utf-8").splitlines() if line.strip()]
+tasks = [
+    json.loads(line) for line in MANIFEST.read_text(encoding="utf-8").splitlines() if line.strip()
+]
 total = len(tasks)
 print(f"Starting Groq batch: {len(done)}/{total} already cached.", flush=True)
 
@@ -81,7 +83,10 @@ with OUT_PATH.open("a", encoding="utf-8") as out_f:
                 break
             except Exception as e:
                 wait = 10 * attempt
-                print(f"  [RETRY {attempt}/6] {qari} {surah} error: {e} -> waiting {wait}s", flush=True)
+                print(
+                    f"  [RETRY {attempt}/6] {qari} {surah} error: {e} -> waiting {wait}s",
+                    flush=True,
+                )
                 time.sleep(wait)
         else:
             print(f"  [FAILED] {qari} {surah} after 6 attempts.", flush=True)

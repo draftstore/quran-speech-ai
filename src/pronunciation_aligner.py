@@ -47,7 +47,9 @@ class AlignmentReport:
     makhraj_tips_bn: List[str] = field(default_factory=list)
     error: Optional[str] = None
 
-    def all_words_passed(self, word_threshold: float = 74.0, overall_threshold: float = 82.0) -> bool:
+    def all_words_passed(
+        self, word_threshold: float = 74.0, overall_threshold: float = 82.0
+    ) -> bool:
         if not self.ok or not self.words:
             return False
         return self.overall_gop_pct >= overall_threshold and all(
@@ -80,7 +82,9 @@ def ctc_forced_align(log_probs: np.ndarray, token_ids: List[int], blank_id: int)
     dp[0, 0] = log_probs[0, states[0]]
     if U > 1:
         dp[0, 1] = log_probs[0, states[1]]
-    skip = np.array([u >= 2 and states[u] != blank_id and states[u] != states[u - 2] for u in range(U)])
+    skip = np.array(
+        [u >= 2 and states[u] != blank_id and states[u] != states[u - 2] for u in range(U)]
+    )
     idx = np.arange(U, dtype=np.int32)
     for t in range(1, T):
         p = dp[t - 1]
@@ -130,7 +134,9 @@ def score_from_log_probs(
     # Mask blank, delimiter, punctuation & harakaat so ONLY base Arabic letters compete
     letter_lp = log_probs.copy()
     for tid, tok in id2t.items():
-        if tid < letter_lp.shape[1] and (tid == blank_id or tid == delim_id or tok not in ARABIC_BASE_LETTERS):
+        if tid < letter_lp.shape[1] and (
+            tid == blank_id or tid == delim_id or tok not in ARABIC_BASE_LETTERS
+        ):
             letter_lp[:, tid] = -1e9
 
     ws: Dict[int, List[float]] = {i: [] for i in range(len(words))}
@@ -145,7 +151,10 @@ def score_from_log_probs(
             sc, comp = 0.0, "?"
         else:
             best_ids = np.argmax(letter_lp[frames], axis=1)
-            gop = min(0.0, float(np.mean(log_probs[frames, tids[pos]]) - np.mean(letter_lp[frames, best_ids])))
+            gop = min(
+                0.0,
+                float(np.mean(log_probs[frames, tids[pos]]) - np.mean(letter_lp[frames, best_ids])),
+            )
             sc = float(np.exp(gop * 0.5) * 100.0)
             vals, cnts = np.unique(best_ids, return_counts=True)
             comp = id2t.get(int(vals[np.argmax(cnts)]), "?")
@@ -165,15 +174,23 @@ def score_from_log_probs(
         for i, w in enumerate(words)
     ]
     overall = round(float(np.mean([r.gop_pct for r in word_results])), 1)
-    return AlignmentReport(ok=True, overall_gop_pct=overall, words=word_results, makhraj_tips_bn=tips)
+    return AlignmentReport(
+        ok=True, overall_gop_pct=overall, words=word_results, makhraj_tips_bn=tips
+    )
 
 
 class ArabicPronunciationAligner:
     """Lazy-loaded, GPU/CPU-ready Stage 2 Acoustic Aligner for all 114 Surahs."""
 
     def __init__(self, model_id: Optional[str] = None, lazy: bool = True):
-        self.model_id = model_id or os.getenv("QURANAI_CTC_MODEL", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic")
-        self.enabled = os.getenv("QURANAI_ENABLE_STAGE2", "1").strip().lower() not in ("0", "false", "no")
+        self.model_id = model_id or os.getenv(
+            "QURANAI_CTC_MODEL", "jonatasgrosman/wav2vec2-large-xlsr-53-arabic"
+        )
+        self.enabled = os.getenv("QURANAI_ENABLE_STAGE2", "1").strip().lower() not in (
+            "0",
+            "false",
+            "no",
+        )
         self._processor = None
         self._model = None
         self._device = "cpu"
@@ -214,6 +231,8 @@ class ArabicPronunciationAligner:
             with torch.no_grad():
                 logits = self._model(inputs).logits[0]
                 lp = torch.log_softmax(logits, dim=-1).cpu().numpy()
-            return score_from_log_probs(lp, ref_uthmani, self._vocab, self._blank_id, self._delim_id)
+            return score_from_log_probs(
+                lp, ref_uthmani, self._vocab, self._blank_id, self._delim_id
+            )
         except Exception as exc:
             return AlignmentReport(ok=False, error=str(exc))

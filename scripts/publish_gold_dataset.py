@@ -126,8 +126,7 @@ def build_dataset_card(repo_id: str, mode: str, stats: dict) -> str:
         f"`test`: {stats['shard_counts']['test']})",
         f"- **Total Records:** {total_records}",
         f"- **Total Size:** {stats['total_size_gb']} GB",
-        "- **Zero Speaker Leakage:** Verified programmatically across "
-        "`train / val / test` splits.",
+        "- **Zero Speaker Leakage:** Verified programmatically across `train / val / test` splits.",
         "",
         "## Usage",
         f"{FENCE}python",

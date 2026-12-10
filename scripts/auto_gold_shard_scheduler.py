@@ -74,9 +74,7 @@ def run_scheduler(mode: str) -> None:
 
             cycle += 1
             now_str = datetime.now().strftime("%H:%M:%S")
-            print(
-                f"\n--- Cycle {cycle} [{now_str}] | " f"Free Disk: {free_gb:.2f} GB ---"
-            )
+            print(f"\n--- Cycle {cycle} [{now_str}] | Free Disk: {free_gb:.2f} GB ---")
 
             cmd = [
                 sys.executable,
@@ -88,10 +86,7 @@ def run_scheduler(mode: str) -> None:
             ]
             proc = subprocess.run(cmd, creationflags=creationflags, check=False)
             if proc.returncode != 0:
-                print(
-                    f"[ERROR] Worker exited with code {proc.returncode}. "
-                    "Stopping scheduler."
-                )
+                print(f"[ERROR] Worker exited with code {proc.returncode}. Stopping scheduler.")
                 sys.exit(proc.returncode)
 
             status = read_status(mode)

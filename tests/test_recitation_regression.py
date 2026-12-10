@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 from src.recitation_evaluator import (
     RecitationEvaluator,
     normalize_arabic,
@@ -39,8 +39,12 @@ class TestRecitationRegression(unittest.TestCase):
         for exp, pred in cases:
             with self.subTest(exp=exp):
                 self.assertEqual(normalize_arabic(exp), normalize_arabic(pred))
-                missing, wrong, extra, harakat, order_err = detect_word_and_harakat_errors(exp, pred)
-                score = compute_recitation_score(exp, pred, missing, wrong, extra, harakat, order_err)
+                missing, wrong, extra, harakat, order_err = detect_word_and_harakat_errors(
+                    exp, pred
+                )
+                score = compute_recitation_score(
+                    exp, pred, missing, wrong, extra, harakat, order_err
+                )
                 self.assertEqual(wrong, [])
                 self.assertEqual(score, 100.0)
 

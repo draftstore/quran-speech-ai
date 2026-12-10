@@ -1,4 +1,4 @@
-﻿import json
+import json
 import re
 from pathlib import Path
 import librosa
@@ -19,7 +19,11 @@ def main() -> None:
     repo = QuranRuleRepository()
     ev = RecitationEvaluator()
 
-    rows = [json.loads(line) for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     surah_map = {}
     for line in GROQ_PATH.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -29,13 +33,22 @@ def main() -> None:
     # Identify only currently failing rows
     failed_by_surah: dict[tuple[str, int], list[tuple[int, float]]] = {}
     for idx, row in enumerate(rows):
-        rule = {"ayah": row["ayah"], "uthmani": row["uthmani"], "min_duration_sec": row["min_duration_sec"]}
+        rule = {
+            "ayah": row["ayah"],
+            "uthmani": row["uthmani"],
+            "min_duration_sec": row["min_duration_sec"],
+        }
         res = ev.evaluate(row["gate_res"], row["duration_sec"], False, rule, [rule])
         if not res.passed:
-            failed_by_surah.setdefault((row["qari"], int(row["surah"])), []).append((idx, _get_score(res)))
+            failed_by_surah.setdefault((row["qari"], int(row["surah"])), []).append(
+                (idx, _get_score(res))
+            )
 
     total_failed = sum(len(v) for v in failed_by_surah.values())
-    print(f"Targeting {total_failed} remaining failed ayahs across {len(failed_by_surah)} surahs...", flush=True)
+    print(
+        f"Targeting {total_failed} remaining failed ayahs across {len(failed_by_surah)} surahs...",
+        flush=True,
+    )
 
     torch.set_num_threads(4)
     processor = WhisperProcessor.from_pretrained(MODEL_ID)
@@ -73,15 +86,23 @@ def main() -> None:
                     num_beams=3,
                     do_sample=False,
                 )
-            t_text = SPECIAL_TOKEN_RE.sub("", processor.batch_decode(pred_ids, skip_special_tokens=True)[0]).strip()
+            t_text = SPECIAL_TOKEN_RE.sub(
+                "", processor.batch_decode(pred_ids, skip_special_tokens=True)[0]
+            ).strip()
             if not t_text:
                 continue
 
             cand_gate = dict(row["gate_res"])
             cand_gate["route"] = "ARABIC_RECITATION"
             cand_gate["arabic_text"] = t_text
-            rule = {"ayah": row["ayah"], "uthmani": row["uthmani"], "min_duration_sec": row["min_duration_sec"]}
-            new_res = ev.evaluate(cand_gate, max(row["duration_sec"], row["min_duration_sec"]), False, rule, [rule])
+            rule = {
+                "ayah": row["ayah"],
+                "uthmani": row["uthmani"],
+                "min_duration_sec": row["min_duration_sec"],
+            }
+            new_res = ev.evaluate(
+                cand_gate, max(row["duration_sec"], row["min_duration_sec"]), False, rule, [rule]
+            )
             if new_res.passed or _get_score(new_res) > old_score:
                 row["gate_res"] = cand_gate
                 row["duration_sec"] = max(row["duration_sec"], row["min_duration_sec"])

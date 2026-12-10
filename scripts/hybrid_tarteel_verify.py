@@ -1,4 +1,4 @@
-﻿import difflib
+import difflib
 import json
 import re
 from pathlib import Path
@@ -60,27 +60,33 @@ def align_with_spans(words: list[dict], rules: list[dict]) -> list[dict]:
         text = " ".join(w.get("word", "").strip() for w in b if w.get("word", "").strip())
         start_s = float(b[0].get("start", 0.0)) if b else None
         end_s = float(b[-1].get("end", start_s or 0.0)) if b else None
-        dur = round(max(0.5, (end_s - start_s)), 3) if (start_s is not None and end_s is not None) else 0.0
+        dur = (
+            round(max(0.5, (end_s - start_s)), 3)
+            if (start_s is not None and end_s is not None)
+            else 0.0
+        )
         min_dur = float(rule.get("min_duration_sec", 1.0))
-        items.append({
-            "ayah": int(rule["ayah"]),
-            "uthmani": rule.get("uthmani", ""),
-            "min_duration_sec": min_dur,
-            "duration_sec": max(dur, min_dur) if text else 0.0,
-            "start_sec": start_s,
-            "end_sec": end_s,
-            "snr_db": 25.0,
-            "gate_res": {
-                "route": "ARABIC_RECITATION" if text else "UNCLEAR",
-                "arabic_text": text,
-                "bengali_text": "",
-                "current_similarity": 1.0 if text else 0.0,
-                "max_surah_similarity": 1.0 if text else 0.0,
-                "matched_ayah_num": int(rule["ayah"]) if text else None,
-                "avg_logprob": -0.1,
-                "early_exit": False,
-            },
-        })
+        items.append(
+            {
+                "ayah": int(rule["ayah"]),
+                "uthmani": rule.get("uthmani", ""),
+                "min_duration_sec": min_dur,
+                "duration_sec": max(dur, min_dur) if text else 0.0,
+                "start_sec": start_s,
+                "end_sec": end_s,
+                "snr_db": 25.0,
+                "gate_res": {
+                    "route": "ARABIC_RECITATION" if text else "UNCLEAR",
+                    "arabic_text": text,
+                    "bengali_text": "",
+                    "current_similarity": 1.0 if text else 0.0,
+                    "max_surah_similarity": 1.0 if text else 0.0,
+                    "matched_ayah_num": int(rule["ayah"]) if text else None,
+                    "avg_logprob": -0.1,
+                    "early_exit": False,
+                },
+            }
+        )
     return items
 
 
@@ -102,7 +108,11 @@ def main() -> None:
     torch.set_num_threads(4)
     model.eval()
 
-    surah_recs = [json.loads(line) for line in GROQ_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    surah_recs = [
+        json.loads(line)
+        for line in GROQ_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     total_checked, total_upgraded = 0, 0
     all_rows = []
 
@@ -113,7 +123,11 @@ def main() -> None:
 
         failed_indices = []
         for idx, it in enumerate(items):
-            rule = {"ayah": it["ayah"], "uthmani": it["uthmani"], "min_duration_sec": it["min_duration_sec"]}
+            rule = {
+                "ayah": it["ayah"],
+                "uthmani": it["uthmani"],
+                "min_duration_sec": it["min_duration_sec"],
+            }
             res = ev.evaluate(it["gate_res"], it["duration_sec"], False, rule, [rule])
             if not res.passed and it["start_sec"] is not None:
                 failed_indices.append((idx, _get_score(res)))
@@ -130,16 +144,30 @@ def main() -> None:
                     continue
                 inputs = processor(clip, sampling_rate=sr, return_tensors="pt")
                 with torch.no_grad():
-                    pred_ids = model.generate(inputs.input_features, max_new_tokens=64, do_sample=False)
-                t_text = SPECIAL_TOKEN_RE.sub("", processor.batch_decode(pred_ids, skip_special_tokens=True)[0]).strip()
+                    pred_ids = model.generate(
+                        inputs.input_features, max_new_tokens=64, do_sample=False
+                    )
+                t_text = SPECIAL_TOKEN_RE.sub(
+                    "", processor.batch_decode(pred_ids, skip_special_tokens=True)[0]
+                ).strip()
                 total_checked += 1
 
                 if t_text:
                     cand_gate = dict(it["gate_res"])
                     cand_gate["route"] = "ARABIC_RECITATION"
                     cand_gate["arabic_text"] = t_text
-                    rule = {"ayah": it["ayah"], "uthmani": it["uthmani"], "min_duration_sec": it["min_duration_sec"]}
-                    new_res = ev.evaluate(cand_gate, max(it["duration_sec"], it["min_duration_sec"]), False, rule, [rule])
+                    rule = {
+                        "ayah": it["ayah"],
+                        "uthmani": it["uthmani"],
+                        "min_duration_sec": it["min_duration_sec"],
+                    }
+                    new_res = ev.evaluate(
+                        cand_gate,
+                        max(it["duration_sec"], it["min_duration_sec"]),
+                        False,
+                        rule,
+                        [rule],
+                    )
                     if new_res.passed or _get_score(new_res) > old_score:
                         it["gate_res"] = cand_gate
                         it["duration_sec"] = max(it["duration_sec"], it["min_duration_sec"])
@@ -151,7 +179,10 @@ def main() -> None:
             all_rows.append({"qari": qari, "surah": surah, **it})
 
         if failed_indices or s_idx == len(surah_recs):
-            print(f"[{s_idx}/{len(surah_recs)} surahs] Tarteel checked={total_checked} | upgraded={total_upgraded}", flush=True)
+            print(
+                f"[{s_idx}/{len(surah_recs)} surahs] Tarteel checked={total_checked} | upgraded={total_upgraded}",
+                flush=True,
+            )
 
     with OUT_PATH.open("w", encoding="utf-8") as f:
         for row in all_rows:

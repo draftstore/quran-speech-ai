@@ -137,7 +137,6 @@ def _normalize_harakat_comparable(text: str, ignore_final_vowel: bool = False) -
     return MULTI_SPACE_RE.sub(" ", s).strip()
 
 
-
 def normalize_arabic(text: str) -> str:
     if not text:
         return ""
@@ -153,7 +152,12 @@ def normalize_arabic(text: str) -> str:
     s = s.replace("\u0621\u0627", "\u0627")
     s = re.sub(r"(^|\s)\u0621", "\\1\u0627", s)
     s = s.replace("\u0623", "\u0627").replace("\u0625", "\u0627").replace("\u0622", "\u0627")
-    s = s.replace("\u0649", "\u064a").replace("\u0624", "\u0648").replace("\u0626", "\u064a").replace("\u0629", "\u0647")
+    s = (
+        s.replace("\u0649", "\u064a")
+        .replace("\u0624", "\u0648")
+        .replace("\u0626", "\u064a")
+        .replace("\u0629", "\u0647")
+    )
     s = NON_ARABIC_LETTERS_RE.sub(" ", s)
     tokens = [UTHMANI_IMLAI_MAP.get(tok, tok) for tok in s.split() if tok]
     return " ".join(tokens).strip()
@@ -207,12 +211,8 @@ def detect_word_and_harakat_errors(
     expected_uthmani: str, predicted_text: str
 ) -> Tuple[List[str], List[Dict[str, str]], List[str], List[Dict[str, str]], bool]:
     # Filter out standalone Waqf/punctuation marks (e.g. ۚ) before alignment
-    exp_raw_words = [
-        w for w in (expected_uthmani or "").strip().split() if normalize_arabic(w)
-    ]
-    pred_raw_words = [
-        w for w in (predicted_text or "").strip().split() if normalize_arabic(w)
-    ]
+    exp_raw_words = [w for w in (expected_uthmani or "").strip().split() if normalize_arabic(w)]
+    pred_raw_words = [w for w in (predicted_text or "").strip().split() if normalize_arabic(w)]
 
     exp_norm = [normalize_arabic(w) for w in exp_raw_words]
     pred_norm = [normalize_arabic(w) for w in pred_raw_words]
@@ -234,20 +234,14 @@ def detect_word_and_harakat_errors(
 
     for op_type, ew, pw in ops:
         raw_e = exp_raw_words[exp_idx] if exp_idx < len(exp_raw_words) else (ew or "")
-        raw_p = (
-            pred_raw_words[pred_idx] if pred_idx < len(pred_raw_words) else (pw or "")
-        )
+        raw_p = pred_raw_words[pred_idx] if pred_idx < len(pred_raw_words) else (pw or "")
 
         if op_type == "match":
             matched_exp_positions.append(exp_idx)
             # In Tajweed, stopping (Waqf) on the final word drops its ending vowel
             is_waqf_word = exp_idx == last_exp_idx
-            comp_e = _normalize_harakat_comparable(
-                raw_e, ignore_final_vowel=is_waqf_word
-            )
-            comp_p = _normalize_harakat_comparable(
-                raw_p, ignore_final_vowel=is_waqf_word
-            )
+            comp_e = _normalize_harakat_comparable(raw_e, ignore_final_vowel=is_waqf_word)
+            comp_p = _normalize_harakat_comparable(raw_p, ignore_final_vowel=is_waqf_word)
             has_pred_diacritics = bool(ARABIC_DIACRITICS_RE.search(raw_p))
             if (
                 has_pred_diacritics
@@ -368,9 +362,7 @@ def _is_valid_quran_recitation(
     if not pred_norm:
         return False
     quran_vocab = {
-        tok
-        for r in all_rules
-        for tok in normalize_arabic(str(r.get("uthmani", ""))).split()
+        tok for r in all_rules for tok in normalize_arabic(str(r.get("uthmani", ""))).split()
     }
     pred_tokens = pred_norm.split()
     if not pred_tokens:
@@ -402,9 +394,7 @@ def _build_motivation_prefix(
     if curr_i == prev_i and curr_i > 0:
         return f"এবারও {curr_i} শতাংশ হয়েছে, আরেকটু চেষ্টা করলেই হয়ে যাবে।"
     if prev_i > 0:
-        return (
-            f"চিন্তা নেই, আগের বার {prev_i} শতাংশ হয়েছিল, এবার {curr_i} শতাংশ হয়েছে।"
-        )
+        return f"চিন্তা নেই, আগের বার {prev_i} শতাংশ হয়েছিল, এবার {curr_i} শতাংশ হয়েছে।"
     return None
 
 
@@ -428,9 +418,7 @@ class RecitationEvaluator:
         t0 = time.perf_counter()
         ayah_num = int(rule.get("ayah", 1))
         expected_uthmani = str(rule.get("uthmani", ""))
-        raw_min_duration = float(
-            rule.get("min_duration_sec", rule.get("min_speech_sec", 1.5))
-        )
+        raw_min_duration = float(rule.get("min_duration_sec", rule.get("min_speech_sec", 1.5)))
         effective_min_duration = round(raw_min_duration * 0.75, 2)
         min_stretch_sec = float(rule.get("min_stretch_sec", 0.7))
 
@@ -438,10 +426,7 @@ class RecitationEvaluator:
         pred_raw = str(gate_res.get("arabic_text", "") or "").strip()
         pred_norm = normalize_arabic(pred_raw)
 
-        if (
-            route in ("LOW_ENERGY_NOISE", "REJECT", "HALLUCINATION")
-            or speech_span_sec < 0.45
-        ):
+        if route in ("LOW_ENERGY_NOISE", "REJECT", "HALLUCINATION") or speech_span_sec < 0.45:
             lat = round(time.perf_counter() - t0, 2)
             return EvaluationResult(
                 passed=False,
@@ -507,11 +492,7 @@ class RecitationEvaluator:
             )
 
         wrong_ayah_num, wrong_sim = check_if_wrong_ayah(pred_norm, all_rules, ayah_num)
-        if (
-            wrong_ayah_num is not None
-            and wrong_ayah_num != ayah_num
-            and score_pct < 40.0
-        ):
+        if wrong_ayah_num is not None and wrong_ayah_num != ayah_num and score_pct < 40.0:
             lat = round(time.perf_counter() - t0, 2)
             return EvaluationResult(
                 passed=False,
@@ -598,16 +579,12 @@ class RecitationEvaluator:
         if not length_ok:
             failure_reasons.append(FailureReason.TOO_FAST)
             err_parts.append("খুব দ্রুত পড়া হয়েছে")
-            spoken_parts.append(
-                "আপনি খুব দ্রুত পড়েছেন, আরেকটু ধীরে ও স্পষ্ট করে পড়ুন।"
-            )
+            spoken_parts.append("আপনি খুব দ্রুত পড়েছেন, আরেকটু ধীরে ও স্পষ্ট করে পড়ুন।")
 
         if not stretch_ok:
             failure_reasons.append(FailureReason.SHORT_STRETCH)
             err_parts.append("শেষ শব্দের টান কম হয়েছে")
-            spoken_parts.append(
-                f"শেষের শব্দে অন্তত {round(min_stretch_sec, 1)} সেকেন্ড টান দিন।"
-            )
+            spoken_parts.append(f"শেষের শব্দে অন্তত {round(min_stretch_sec, 1)} সেকেন্ড টান দিন।")
 
         blocking_errors = {
             FailureReason.MISSING_WORD,
@@ -615,9 +592,7 @@ class RecitationEvaluator:
             FailureReason.WORD_ORDER,
             FailureReason.TOO_FAST,
         }
-        passed = score_pct >= 90.0 and not any(
-            r in blocking_errors for r in failure_reasons
-        )
+        passed = score_pct >= 90.0 and not any(r in blocking_errors for r in failure_reasons)
 
         motivation = _build_motivation_prefix(score_pct, prev_score, passed)
 
@@ -628,17 +603,13 @@ class RecitationEvaluator:
             feedback_bn = motivation or "মাশাআল্লাহ! একদম চমৎকার হয়েছে।"
             error_summary = "ভালো হয়েছে"
         else:
-            primary_reason = (
-                failure_reasons[0].value if failure_reasons else "needs_refinement"
-            )
+            primary_reason = failure_reasons[0].value if failure_reasons else "needs_refinement"
             if not spoken_parts:
                 spoken_parts.append("আরেকটু ধীরে ও স্পষ্ট করে আবার চেষ্টা করুন।")
             if motivation:
                 spoken_parts.insert(0, motivation)
             feedback_bn = " ".join(spoken_parts)
-            error_summary = (
-                " | ".join(err_parts) if err_parts else "আরেকটু স্পষ্ট করে পড়ুন"
-            )
+            error_summary = " | ".join(err_parts) if err_parts else "আরেকটু স্পষ্ট করে পড়ুন"
 
         lat = round(time.perf_counter() - t0, 2)
         return EvaluationResult(

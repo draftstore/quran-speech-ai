@@ -15,9 +15,7 @@ ARABIC_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
 BENGALI_SCRIPT = re.compile(r"[\u0980-\u09FF]")
 LATIN_WORDS = re.compile(r"[A-Za-z]{3,}")
 
-MIN_RMS_ENERGY = (
-    0.0020  # দূর থেকে কথা ধরা ও ক্ষীণ নয়েজ আলাদা করার ব্যালান্সড থ্রেশহোল্ড
-)
+MIN_RMS_ENERGY = 0.0020  # দূর থেকে কথা ধরা ও ক্ষীণ নয়েজ আলাদা করার ব্যালান্সড থ্রেশহোল্ড
 MIN_SPEECH_DURATION_SEC = 0.35
 
 
@@ -83,9 +81,7 @@ class DualBrainAudioGate:
                 seg_list = list(segments)
                 text = " ".join(s.text.strip() for s in seg_list).strip()
                 words = [w for s in seg_list if s.words for w in s.words]
-                last_word_sec = (
-                    round(float(words[-1].end - words[-1].start), 2) if words else None
-                )
+                last_word_sec = round(float(words[-1].end - words[-1].start), 2) if words else None
                 avg_logprob = (
                     round(float(np.mean([s.avg_logprob for s in seg_list])), 3)
                     if seg_list
@@ -104,9 +100,7 @@ class DualBrainAudioGate:
         pcm16 = (np.clip(audio_array, -1.0, 1.0) * 32767).astype(np.int16).tobytes()
         audio_sr = sr.AudioData(pcm16, SAMPLE_RATE, 2)
         try:
-            return self.bn_recognizer.recognize_google(
-                audio_sr, language="bn-BD"
-            ).strip()
+            return self.bn_recognizer.recognize_google(audio_sr, language="bn-BD").strip()
         except Exception:
             return ""
 
@@ -116,22 +110,16 @@ class DualBrainAudioGate:
         best_ayah: Optional[int] = None
         best_sim = 0.0
         for r in all_rules:
-            sim = SequenceMatcher(
-                None, normalize_arabic_text(r["uthmani"]), pred_norm
-            ).ratio()
+            sim = SequenceMatcher(None, normalize_arabic_text(r["uthmani"]), pred_norm).ratio()
             if sim > best_sim:
                 best_sim = sim
                 best_ayah = r.get("ayah")
         return best_ayah, round(best_sim, 3)
 
-    def _max_pronunciation_similarity(
-        self, bn_text: str, all_rules: List[dict]
-    ) -> float:
+    def _max_pronunciation_similarity(self, bn_text: str, all_rules: List[dict]) -> float:
         return max(
             (
-                SequenceMatcher(
-                    None, r.get("bangla_pronunciation", ""), bn_text
-                ).ratio()
+                SequenceMatcher(None, r.get("bangla_pronunciation", ""), bn_text).ratio()
                 for r in all_rules
             ),
             default=0.0,
@@ -155,9 +143,7 @@ class DualBrainAudioGate:
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         duration_sec = (
-            round(len(trimmed_audio) / float(SAMPLE_RATE), 2)
-            if trimmed_audio is not None
-            else 0.0
+            round(len(trimmed_audio) / float(SAMPLE_RATE), 2) if trimmed_audio is not None else 0.0
         )
         raw_rms = compute_rms_energy(trimmed_audio)
         snr_db = estimate_snr_db(trimmed_audio)
@@ -184,18 +170,14 @@ class DualBrainAudioGate:
         conditioned_audio = enhance_speech_audio(trimmed_audio, SAMPLE_RATE)
 
         bn_future = self._executor.submit(self._transcribe_bengali, conditioned_audio)
-        ar_future = self._executor.submit(
-            self._transcribe_arabic_fast, conditioned_audio
-        )
+        ar_future = self._executor.submit(self._transcribe_arabic_fast, conditioned_audio)
 
         ar_text, last_word_sec, avg_logprob = ar_future.result()
         bn_text = bn_future.result()
         has_bengali = bool(BENGALI_SCRIPT.search(bn_text))
         has_english = len(LATIN_WORDS.findall(bn_text)) >= 2
         max_pron_sim = (
-            self._max_pronunciation_similarity(bn_text, all_rules)
-            if has_bengali
-            else 0.0
+            self._max_pronunciation_similarity(bn_text, all_rules) if has_bengali else 0.0
         )
 
         exp_norm = normalize_arabic_text(current_rule["uthmani"])

@@ -71,9 +71,9 @@ def run_evaluation(mode: str, split: str, model_id: str | None) -> None:
         language=cfg["model"]["language"],
         task=cfg["model"]["task"],
     )
-    model = WhisperForConditionalGeneration.from_pretrained(
-        eval_model_id, torch_dtype=dtype
-    ).to(device)
+    model = WhisperForConditionalGeneration.from_pretrained(eval_model_id, torch_dtype=dtype).to(
+        device
+    )
     model.eval()
 
     ds_stream = load_dataset(dataset_repo, split=split, streaming=True)
@@ -89,16 +89,14 @@ def run_evaluation(mode: str, split: str, model_id: str | None) -> None:
         if max_samples is not None and idx >= int(max_samples):
             break
         audio_16k = decode_audio_16k(row["audio"], target_sr=16000)
-        inputs = processor(
-            audio_16k, sampling_rate=16000, return_tensors="pt"
-        ).input_features.to(device, dtype=dtype)
+        inputs = processor(audio_16k, sampling_rate=16000, return_tensors="pt").input_features.to(
+            device, dtype=dtype
+        )
 
         with torch.no_grad():
             pred_ids = model.generate(inputs)
 
-        pred_text = processor.batch_decode(pred_ids, skip_special_tokens=True)[
-            0
-        ].strip()
+        pred_text = processor.batch_decode(pred_ids, skip_special_tokens=True)[0].strip()
         ref_uthmani = str(row["text_uthmani"]).strip()
         ref_norm = normalize_arabic_text(str(row["text_normalized"]))
         pred_norm = normalize_arabic_text(pred_text)
@@ -141,12 +139,8 @@ def run_evaluation(mode: str, split: str, model_id: str | None) -> None:
 
     print("-" * 70)
     print(f"Samples Evaluated:            {report['num_samples']}")
-    print(
-        f"WER (Diacritic/Uthmani):      {report['metrics']['wer_diacritic_uthmani_pct']}%"
-    )
-    print(
-        f"CER (Diacritic/Uthmani):      {report['metrics']['cer_diacritic_uthmani_pct']}%"
-    )
+    print(f"WER (Diacritic/Uthmani):      {report['metrics']['wer_diacritic_uthmani_pct']}%")
+    print(f"CER (Diacritic/Uthmani):      {report['metrics']['cer_diacritic_uthmani_pct']}%")
     print(f"WER (Normalized):             {report['metrics']['wer_normalized_pct']}%")
     print(f"Report Saved:                 {out_path}")
     print("=" * 70)

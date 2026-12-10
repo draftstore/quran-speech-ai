@@ -33,9 +33,7 @@ original_popen = subprocess.Popen
 
 
 def low_priority_popen(*args, **kwargs):
-
     if os.name == "nt":
-
         kwargs["creationflags"] = (
             kwargs.get("creationflags", 0) | subprocess.BELOW_NORMAL_PRIORITY_CLASS
         )
@@ -49,7 +47,6 @@ def low_priority_popen(*args, **kwargs):
 
 
 def verify_checkpoint(selected):
-
     completed, statistics = base.load_checkpoint()
 
     selected_paths = set(selected["file_path"])
@@ -57,20 +54,16 @@ def verify_checkpoint(selected):
     unknown_paths = completed - selected_paths
 
     if unknown_paths:
-
         raise ValueError("Checkpoint contains unexpected file paths")
 
     if base.OUTPUT_REPORT.exists():
-
         with open(base.OUTPUT_REPORT, "r", encoding="utf-8-sig", newline="") as file:
-
             reader = csv.DictReader(file)
 
             records = list(reader)
 
         if len(records) != len(completed):
-
-            raise ValueError("Checkpoint contains duplicate " "or incomplete records")
+            raise ValueError("Checkpoint contains duplicate or incomplete records")
 
         valid_statuses = {
             "DECODE_PASS",
@@ -83,13 +76,10 @@ def verify_checkpoint(selected):
         }
 
         for record in records:
-
             if record.get("final_status") not in valid_statuses:
-
                 raise ValueError("Invalid checkpoint status")
 
             if None in record or any(value is None for value in record.values()):
-
                 raise ValueError("Incomplete checkpoint row")
 
     return completed, statistics
@@ -101,15 +91,11 @@ def verify_checkpoint(selected):
 
 
 def read_audio(location, archive):
-
     try:
-
         if archive is not None:
-
             member = location.split("::", 1)[1]
 
             if "::" in member:
-
                 raise ValueError("Nested archive requires separate review")
 
             return archive.read(member)
@@ -117,7 +103,6 @@ def read_audio(location, archive):
         return base.Path(location).read_bytes()
 
     except Exception as error:
-
         return error
 
 
@@ -127,7 +112,6 @@ def read_audio(location, archive):
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 70)
@@ -135,12 +119,10 @@ def main():
     print("=" * 70)
 
     if not base.FFMPEG:
-
         print("[ERROR] FFmpeg not found in PATH.")
         return
 
     if not base.INPUT_REPORT.is_file():
-
         print("[ERROR] Audio integrity report not found.")
         return
 
@@ -161,7 +143,7 @@ def main():
     session = pending.head(SESSION_LIMIT).copy()
 
     session["archive_path"] = session["file_path"].apply(
-        lambda value: (value.split("::", 1)[0] if "::" in value else "")
+        lambda value: value.split("::", 1)[0] if "::" in value else ""
     )
 
     print(f"Total Selected Audio: {len(selected):,}")
@@ -180,13 +162,10 @@ def main():
     print()
 
     if session.empty:
-
         print("All selected audio already processed.")
         return
 
-    write_header = (
-        not base.OUTPUT_REPORT.exists() or base.OUTPUT_REPORT.stat().st_size == 0
-    )
+    write_header = not base.OUTPUT_REPORT.exists() or base.OUTPUT_REPORT.stat().st_size == 0
 
     session_stats = Counter()
     processed = 0
@@ -196,38 +175,25 @@ def main():
     subprocess.Popen = low_priority_popen
 
     try:
-
-        with open(
-            base.OUTPUT_REPORT, "a", encoding="utf-8-sig", newline=""
-        ) as report_file:
-
+        with open(base.OUTPUT_REPORT, "a", encoding="utf-8-sig", newline="") as report_file:
             writer = csv.DictWriter(report_file, fieldnames=base.FIELDS)
 
             if write_header:
-
                 writer.writeheader()
                 report_file.flush()
 
             try:
-
                 with tqdm(
                     total=len(session), desc="Low Resource Validation", unit="file"
                 ) as progress:
-
-                    for archive_path, group in session.groupby(
-                        "archive_path", sort=False
-                    ):
-
+                    for archive_path, group in session.groupby("archive_path", sort=False):
                         archive = None
 
                         try:
-
                             if archive_path:
-
                                 archive = zipfile.ZipFile(archive_path)
 
                             for row in group.to_dict("records"):
-
                                 audio_data = read_audio(row["file_path"], archive)
 
                                 result = base.validate_audio(row, audio_data)
@@ -244,7 +210,6 @@ def main():
                                 processed += 1
 
                                 if len(buffer) >= CHECKPOINT_INTERVAL:
-
                                     base.save_checkpoint(writer, report_file, buffer)
 
                                     buffer.clear()
@@ -269,35 +234,25 @@ def main():
 
                                 time.sleep(FILE_DELAY)
 
-                                if (
-                                    processed % COOLING_INTERVAL == 0
-                                    and processed < len(session)
-                                ):
-
+                                if processed % COOLING_INTERVAL == 0 and processed < len(session):
                                     time.sleep(COOLING_SECONDS)
 
                         finally:
-
                             if archive is not None:
-
                                 archive.close()
 
             except KeyboardInterrupt:
-
                 interrupted = True
 
                 print("\nSession stopped by user.")
 
             finally:
-
                 if buffer:
-
                     base.save_checkpoint(writer, report_file, buffer)
 
                     buffer.clear()
 
     finally:
-
         subprocess.Popen = original_popen
 
     total_completed = len(completed) + processed
@@ -313,7 +268,6 @@ def main():
     print(f"Session Audio Processed: {processed:,}")
 
     for status, count in sorted(session_stats.items()):
-
         print(f"{status}: {count:,}")
 
     print("-" * 70)
@@ -326,19 +280,16 @@ def main():
     print("\nCUMULATIVE RESULTS")
 
     for status, count in sorted(statistics.items()):
-
         print(f"{status}: {count:,}")
 
-    print(f"\nSession Elapsed Time: " f"{(time.time() - start_time) / 60:.2f} minutes")
+    print(f"\nSession Elapsed Time: {(time.time() - start_time) / 60:.2f} minutes")
 
     print(f"Report Saved: {base.OUTPUT_REPORT}")
 
     if interrupted:
-
         print("SESSION STOPPED - CHECKPOINT SAVED")
 
     else:
-
         print("SESSION COMPLETED - AUTOMATIC STOP")
 
     print("=" * 70)

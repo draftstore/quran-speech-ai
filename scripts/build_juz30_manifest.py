@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 
 base = Path("data/raw/audio/juz30")
@@ -15,12 +15,14 @@ for q in qaris:
         if not p.exists():
             missing.append((q, s))
             continue
-        records.append({
-            "qari": q,
-            "surah": s,
-            "path": str(p.as_posix()),
-            "size_bytes": p.stat().st_size,
-        })
+        records.append(
+            {
+                "qari": q,
+                "surah": s,
+                "path": str(p.as_posix()),
+                "size_bytes": p.stat().st_size,
+            }
+        )
 
 with out.open("w", encoding="utf-8") as f:
     for r in records:
