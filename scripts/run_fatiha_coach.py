@@ -175,9 +175,7 @@ class UserProgressTracker:
         self.user_name = (user_name or "demo_student").strip() or "demo_student"
         self.progress_path = progress_path
         self._data: Dict[str, Any] = self._load_all()
-        if self.user_name not in self._data or not isinstance(
-            self._data[self.user_name], dict
-        ):
+        if self.user_name not in self._data or not isinstance(self._data[self.user_name], dict):
             self._data[self.user_name] = {"ayahs": {}}
         if "ayahs" not in self._data[self.user_name] or not isinstance(
             self._data[self.user_name]["ayahs"], dict
@@ -196,9 +194,7 @@ class UserProgressTracker:
 
     def _save_all(self) -> None:
         tmp_path = self.progress_path.with_suffix(".tmp")
-        tmp_path.write_text(
-            json.dumps(self._data, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        tmp_path.write_text(json.dumps(self._data, indent=2, ensure_ascii=False), encoding="utf-8")
         os.replace(tmp_path, self.progress_path)
 
     def get_ayah_info(self, ayah_num: int) -> Dict[str, Any]:
@@ -235,16 +231,12 @@ class UserProgressTracker:
             "in_progress_ayahs": sorted(in_progress),
         }
 
-    def record_attempt(
-        self, ayah_num: int, score_pct: float, passed: bool
-    ) -> Dict[str, Any]:
+    def record_attempt(self, ayah_num: int, score_pct: float, passed: bool) -> Dict[str, Any]:
         key = str(ayah_num)
         prev = self.get_ayah_info(ayah_num)
         new_best = max(prev["best_score"], float(score_pct))
         new_attempts = prev["attempts"] + 1
-        new_status = (
-            "mastered" if (passed or prev["status"] == "mastered") else "in_progress"
-        )
+        new_status = "mastered" if (passed or prev["status"] == "mastered") else "in_progress"
 
         self._data[self.user_name]["ayahs"][key] = {
             "best_score": round(new_best, 1),
@@ -260,9 +252,7 @@ class UserProgressTracker:
             "new_score": round(float(score_pct), 1),
             "best_score": round(new_best, 1),
             "improvement": (
-                round(float(score_pct) - prev["best_score"], 1)
-                if prev["attempts"] > 0
-                else 0.0
+                round(float(score_pct) - prev["best_score"], 1) if prev["attempts"] > 0 else 0.0
             ),
             "attempts": new_attempts,
             "status": new_status,
@@ -362,11 +352,7 @@ class HandsFreeMicRecorder:
         if chunk is None or len(chunk) == 0:
             return False
         rms = float(np.sqrt(np.mean(np.square(chunk.astype(np.float32)))))
-        if (
-            self.silero_model is not None
-            and len(chunk) == 512
-            and self.sample_rate == 16000
-        ):
+        if self.silero_model is not None and len(chunk) == 512 and self.sample_rate == 16000:
             try:
                 tensor = torch.from_numpy(chunk.astype(np.float32))
                 speech_prob = float(self.silero_model(tensor, self.sample_rate).item())
@@ -420,9 +406,7 @@ class HandsFreeMicRecorder:
                             if len(noise_samples) > 30:
                                 noise_samples.pop(0)
 
-                        noise_floor = (
-                            float(np.median(noise_samples)) if noise_samples else 0.003
-                        )
+                        noise_floor = float(np.median(noise_samples)) if noise_samples else 0.003
                         if self._is_speech_chunk(mono, noise_floor):
                             speech_started = True
                             first_speech_idx = step_idx
@@ -433,9 +417,7 @@ class HandsFreeMicRecorder:
                             silence_chunks = 0
                     else:
                         active_chunks.append(mono)
-                        noise_floor = (
-                            float(np.median(noise_samples)) if noise_samples else 0.003
-                        )
+                        noise_floor = float(np.median(noise_samples)) if noise_samples else 0.003
                         if self._is_speech_chunk(mono, noise_floor):
                             if silence_chunks >= long_pause_chunks:
                                 has_long_pause = True
@@ -540,17 +522,11 @@ def print_evaluation_report(
     print(f"সঠিক আয়াত:     {expected_uthmani}")
     print(f"আপনি পড়েছেন:   {pred_raw}")
     print(f"শব্দের মিল:     {res.score_pct:.1f}%")
-    print(
-        f"তিলাওয়াতের সময়: {speech_span_sec:.2f}s (ন্যূনতম {res.effective_min_duration_sec:.1f}s)"
-    )
-    print(
-        f"শেষ শব্দের টান:  {min(speech_span_sec, 2.2):.2f}s (ন্যূনতম {res.min_stretch_sec:.1f}s)"
-    )
+    print(f"তিলাওয়াতের সময়: {speech_span_sec:.2f}s (ন্যূনতম {res.effective_min_duration_sec:.1f}s)")
+    print(f"শেষ শব্দের টান:  {min(speech_span_sec, 2.2):.2f}s (ন্যূনতম {res.min_stretch_sec:.1f}s)")
 
     if res.missing_words:
-        print(
-            f"বাদ পড়া শব্দ:   {', '.join(bn_word_label(w) for w in res.missing_words)}"
-        )
+        print(f"বাদ পড়া শব্দ:   {', '.join(bn_word_label(w) for w in res.missing_words)}")
     if res.wrong_words:
         w_str = ", ".join(
             f"'{w['label']}' [সঠিক: {w['expected']} | পড়েছেন: {w['predicted']}]"
@@ -619,9 +595,7 @@ def main() -> None:
     print(
         f"🎙️ Human Voice Bank: {vb_stats.get('recorded_human', 0)}/{vb_stats.get('total', 78)} ক্লিপ রেডি।"
     )
-    print(
-        "💡 ১০০% Hands-Free & Dynamic Mode: কোনো বাটন বা Enter লাগবে না—তিলাওয়াত করুন বা বাংলায় কথা বলুন।"
-    )
+    print("💡 ১০০% Hands-Free & Dynamic Mode: কোনো বাটন বা Enter লাগবে না—তিলাওয়াত করুন বা বাংলায় কথা বলুন।")
 
     try:
         user_name = input("আপনার নাম লিখুন (প্রগ্রেস সেভ করার জন্য): ").strip()
@@ -652,18 +626,12 @@ def main() -> None:
 
             _all_prog = _json.loads(PROGRESS_FILE.read_text(encoding="utf-8"))
             if isinstance(_all_prog, dict):
-                _matches = [
-                    k for k in _all_prog.keys() if str(k).lower() == user_name.lower()
-                ]
+                _matches = [k for k in _all_prog.keys() if str(k).lower() == user_name.lower()]
                 if _matches:
 
                     def _prog_rank(k: str):
                         u_data = _all_prog.get(k) or {}
-                        ayahs = (
-                            u_data.get("ayahs", u_data)
-                            if isinstance(u_data, dict)
-                            else {}
-                        )
+                        ayahs = u_data.get("ayahs", u_data) if isinstance(u_data, dict) else {}
                         if not isinstance(ayahs, dict):
                             return (0, 0)
                         mastered = sum(
@@ -672,9 +640,7 @@ def main() -> None:
                             if isinstance(v, dict) and v.get("status") == "mastered"
                         )
                         attempts = sum(
-                            int(v.get("attempts", 0))
-                            for v in ayahs.values()
-                            if isinstance(v, dict)
+                            int(v.get("attempts", 0)) for v in ayahs.values() if isinstance(v, dict)
                         )
                         return (mastered, attempts)
 
@@ -712,7 +678,9 @@ def main() -> None:
                 f"{user_name}, তুমি আগেই সূরা ফাতিহার সব আয়াত শেষ করেছো। "
                 "প্রথম থেকে আবার শুরু করতে 1 প্রেস করো অথবা এন্টার চাপো।"
             )
-            prompt_label = f"\n[{user_name}] সব আয়াত mastered! প্রথম থেকে শুরু করতে Enter বা 1 প্রেস করুন: "
+            prompt_label = (
+                f"\n[{user_name}] সব আয়াত mastered! প্রথম থেকে শুরু করতে Enter বা 1 প্রেস করুন: "
+            )
         else:
             resume_voice = (
                 f"{user_name}, তুমি আগের বার আয়াত {resume_ayah}-এ অনুশীলন থামিয়ে দিয়েছিলে। "
@@ -758,20 +726,14 @@ def main() -> None:
                 combined_guide = (
                     f"{breath_guide} {prompt_bn}".strip() if breath_guide else prompt_bn
                 )
-                speak_or_fallback(
-                    combined_guide, fallback_clip=f"fatiha_guide_{ayah_num}"
-                )
+                speak_or_fallback(combined_guide, fallback_clip=f"fatiha_guide_{ayah_num}")
                 announced_ayah_idx = current_idx
 
             print(f"\n🎙️  [আয়াত {ayah_num}] তিলাওয়াত করুন অথবা বাংলায় কথা বলুন...")
-            raw_audio, speech_span_sec, has_long_pause, audio_path = (
-                recorder.record_turn(
-                    max_sec=16.0 if rule.get("allow_mid_pause", False) else 10.0,
-                    silence_hangover_sec=(
-                        2.0 if rule.get("allow_mid_pause", False) else 0.90
-                    ),
-                    pre_roll_sec=0.55,
-                )
+            raw_audio, speech_span_sec, has_long_pause, audio_path = recorder.record_turn(
+                max_sec=16.0 if rule.get("allow_mid_pause", False) else 10.0,
+                silence_hangover_sec=(2.0 if rule.get("allow_mid_pause", False) else 0.90),
+                pre_roll_sec=0.55,
             )
 
             cleaned_audio = enhance_speech_audio(raw_audio)
@@ -807,9 +769,7 @@ def main() -> None:
                     try:
                         decision = brain.respond(bn_said, ctx)
                     except Exception as exc:
-                        print(
-                            f"⚠️ Coach brain error ({exc}), fallback response ব্যবহৃত হচ্ছে।"
-                        )
+                        print(f"⚠️ Coach brain error ({exc}), fallback response ব্যবহৃত হচ্ছে।")
                         decision = {
                             "action": "CHAT",
                             "reply_bn": f"{user_name}, আয়াত {ayah_num} আরেকবার ধীরে পড়ে দেখুন।",
@@ -822,9 +782,7 @@ def main() -> None:
                 llm_lat = float(decision.get("llm_latency_sec", 0.0) or 0.0)
                 guard_flag = str(decision.get("guardrail_flag", "OK") or "OK")
 
-                print(
-                    f"🤖 [AI Coach | {action} | {guard_flag} | LLM {llm_lat:.2f}s]: {reply_bn}"
-                )
+                print(f"🤖 [AI Coach | {action} | {guard_flag} | LLM {llm_lat:.2f}s]: {reply_bn}")
                 speak_or_fallback(reply_bn, fallback_clip="try_again_short")
 
                 log_telemetry(
@@ -876,13 +834,16 @@ def main() -> None:
                     FailureReason.LOW_AUDIO.value,
                     FailureReason.NON_QURAN.value,
                     FailureReason.WRONG_AYAH.value,
-                    "rushed", "RUSHED", "too_fast", "TOO_FAST", "too_short", "TOO_SHORT",
+                    "rushed",
+                    "RUSHED",
+                    "too_fast",
+                    "TOO_FAST",
+                    "too_short",
+                    "TOO_SHORT",
                     FailureReason.LONG_PAUSE.value,
                 )
             ):
-                print(
-                    "[Stage 2 Acoustic Aligner] Checking phoneme & makhraj accuracy..."
-                )
+                print("[Stage 2 Acoustic Aligner] Checking phoneme & makhraj accuracy...")
                 s2 = aligner.evaluate_recitation(cleaned_audio, uthmani)
                 if s2.ok:
                     if s2.all_words_passed(word_threshold=74.0, overall_threshold=82.0):
@@ -898,14 +859,18 @@ def main() -> None:
                                 "\u0989\u099a\u09cd\u099a\u09be\u09b0\u09a3 \u09b8\u09cd\u09aa\u09b7\u09cd\u099f \u0993 \u09b8\u09c1\u09a8\u09cd\u09a6\u09b0 \u09b9\u09af\u09bc\u09c7\u099b\u09c7\u0964"
                             ),
                         )
-                        print(f"[Stage 2 Rescue] Hallucination filtered -> Passed (Acoustic GOP {s2.overall_gop_pct:.1f}%)")
+                        print(
+                            f"[Stage 2 Rescue] Hallucination filtered -> Passed (Acoustic GOP {s2.overall_gop_pct:.1f}%)"
+                        )
                     elif s2.makhraj_tips_bn:
                         tip = s2.makhraj_tips_bn[0]
                         eval_res = dc_replace(
                             eval_res,
                             feedback_bn=f"{eval_res.feedback_bn or ''} {tip}".strip(),
                         )
-                        print(f"[Stage 2 Makhraj] Overall GOP {s2.overall_gop_pct:.1f}% | Tip: {tip}")
+                        print(
+                            f"[Stage 2 Makhraj] Overall GOP {s2.overall_gop_pct:.1f}% | Tip: {tip}"
+                        )
 
             print_evaluation_report(
                 res=eval_res,
@@ -916,9 +881,7 @@ def main() -> None:
                 snr_db=snr_db,
             )
 
-            last_transcript = str(
-                eval_res.telemetry_extra.get("predicted_text", "") or ""
-            )
+            last_transcript = str(eval_res.telemetry_extra.get("predicted_text", "") or "")
             last_reason = eval_res.primary_reason
             last_error_summary = eval_res.error_summary
             tracker.record_attempt(ayah_num, eval_res.score_pct, eval_res.passed)
@@ -966,11 +929,7 @@ def main() -> None:
                 continue
 
             fail_streak += 1
-            fb_clip = (
-                eval_res.feedback_clips[0]
-                if eval_res.feedback_clips
-                else "try_again_short"
-            )
+            fb_clip = eval_res.feedback_clips[0] if eval_res.feedback_clips else "try_again_short"
             speak_or_fallback(eval_res.feedback_bn or "", fallback_clip=fb_clip)
 
             if fail_streak % 3 == 0 and eval_res.primary_reason not in (
@@ -986,9 +945,7 @@ def main() -> None:
                     "\u09a4\u09bf\u09b2\u09be\u0993\u09af\u09bc\u09be\u09a4 \u0986\u09b0\u09c7\u0995\u099f\u09c1 "
                     "\u0987\u09ae\u09aa\u09cd\u09b0\u09c1\u09ad \u09b9\u09af\u09bc\u0964"
                 )
-                speak_or_fallback(
-                    remedial_msg, fallback_clip=f"fatiha_guide_{ayah_num}"
-                )
+                speak_or_fallback(remedial_msg, fallback_clip=f"fatiha_guide_{ayah_num}")
                 for rep in range(1, 4):
                     print(f"[Repeat {rep}/3] Playing Qari audio for Ayah {ayah_num}...")
                     play_qari_ayah(ayah_num, rule.get("qari_url"))
