@@ -118,10 +118,7 @@ class DualBrainAudioGate:
 
     def _max_pronunciation_similarity(self, bn_text: str, all_rules: List[dict]) -> float:
         return max(
-            (
-                SequenceMatcher(None, r.get("bangla_pronunciation", ""), bn_text).ratio()
-                for r in all_rules
-            ),
+            (SequenceMatcher(None, r.get("uccharon_bn", ""), bn_text).ratio() for r in all_rules),
             default=0.0,
         )
 

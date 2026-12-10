@@ -139,7 +139,7 @@ def build_ayah_rule(
         "surah_name_ar": surah_name_ar,
         "surah_name_en": surah_name_en,
         "uthmani": clean_text,
-        "bangla_pronunciation": "",
+        "uccharon_bn": "",
         "words_bn": words,
         "qari_id": qari_id,
         "qari_url": get_qari_url(surah_id, ayah_id, qari_id),
@@ -179,7 +179,7 @@ class QuranRuleRepository:
 
     def __init__(
         self,
-        juz30_path: Path = Path("data/juz30_rules.json"),
+        juz30_path: Path = Path("data/quran_unified_master.json"),
         overrides_path: Path = Path("data/scholar_overrides.json"),
     ) -> None:
         self.juz30_path = juz30_path
@@ -209,19 +209,40 @@ class QuranRuleRepository:
             "juz": 1,
         }
 
-        if self.juz30_path.exists():
-            raw = json.loads(self.juz30_path.read_text(encoding="utf-8"))
-            for s_key, ayahs in raw.get("surahs", {}).items():
-                sid = int(s_key)
-                surahs[sid] = ayahs
-                first = ayahs[0] if ayahs else {}
-                meta[sid] = {
-                    "surah_id": sid,
-                    "name_ar": first.get("surah_name_ar", ""),
-                    "name_en": first.get("surah_name_en", f"Surah {sid}"),
-                    "total_ayahs": len(ayahs),
-                    "juz": 30,
-                }
+        data_path = self.juz30_path
+        if not data_path.exists() and data_path == Path("data/quran_unified_master.json"):
+            data_path = Path("data/juz30_rules.json")
+
+        if data_path.exists():
+            raw = json.loads(data_path.read_text(encoding="utf-8"))
+            if "records" in raw and isinstance(raw["records"], list):
+                grouped: Dict[int, List[Dict[str, Any]]] = {}
+                for rec in raw["records"]:
+                    sid = int(rec["surah"])
+                    grouped.setdefault(sid, []).append(rec)
+                for sid, ayahs in grouped.items():
+                    ayahs.sort(key=lambda r: int(r["ayah"]))
+                    surahs[sid] = ayahs
+                    first = ayahs[0] if ayahs else {}
+                    meta[sid] = {
+                        "surah_id": sid,
+                        "name_ar": first.get("surah_name_ar", ""),
+                        "name_en": first.get("surah_name_en", f"Surah {sid}"),
+                        "total_ayahs": len(ayahs),
+                        "juz": first.get("juz", 30 if sid >= 78 else 0),
+                    }
+            else:
+                for s_key, ayahs in raw.get("surahs", {}).items():
+                    sid = int(s_key)
+                    surahs[sid] = ayahs
+                    first = ayahs[0] if ayahs else {}
+                    meta[sid] = {
+                        "surah_id": sid,
+                        "name_ar": first.get("surah_name_ar", ""),
+                        "name_en": first.get("surah_name_en", f"Surah {sid}"),
+                        "total_ayahs": len(ayahs),
+                        "juz": first.get("juz", 30 if sid >= 78 else 0),
+                    }
 
         if self.overrides_path.exists():
             ov = json.loads(self.overrides_path.read_text(encoding="utf-8"))

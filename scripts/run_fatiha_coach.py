@@ -488,7 +488,7 @@ def build_session_context(
         "current_ayah": int(rule.get("ayah", 1)),
         "total_ayahs": total_ayahs,
         "expected_uthmani": rule.get("uthmani", ""),
-        "expected_transliteration_bn": rule.get("bangla_pronunciation")
+        "expected_transliteration_bn": rule.get("uccharon_bn")
         or rule.get("transliteration_bn", ""),
         "expected_meaning_bn": rule.get("meaning_bn", ""),
         "last_score": last_score,
@@ -712,9 +712,7 @@ def main() -> None:
             rule = rules[current_idx]
             ayah_num = int(rule.get("ayah", current_idx + 1))
             uthmani = str(rule.get("uthmani", ""))
-            translit_bn = str(
-                rule.get("bangla_pronunciation") or rule.get("transliteration_bn") or ""
-            )
+            translit_bn = str(rule.get("uccharon_bn") or rule.get("transliteration_bn") or "")
 
             if announced_ayah_idx != current_idx:
                 print(f"\n👉 এখন শিখবেন [আয়াত {ayah_num}]: {uthmani}")
