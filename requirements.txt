@@ -1,5 +1,5 @@
 # Core Data & DSP
-numpy>=2.0.0
+numpy>=2.4.6
 scipy>=1.14.0
 pandas>=2.2.0
 pyarrow>=18.0.0
