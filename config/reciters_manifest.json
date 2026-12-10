@@ -1,0 +1,33 @@
+{
+  "default_reciter_id": "alafasy",
+  "reciters": [
+    {
+      "id": "alafasy",
+      "name": "Alafasy",
+      "url_template": "",
+      "local_dir": "data/datasets/juz30_audio/alafasy/001",
+      "enabled": true
+    },
+    {
+      "id": "dosari",
+      "name": "Dosari",
+      "url_template": "",
+      "local_dir": "data/datasets/juz30_audio/dosari/001",
+      "enabled": true
+    },
+    {
+      "id": "husary",
+      "name": "Husary",
+      "url_template": "",
+      "local_dir": "data/datasets/juz30_audio/husary/001",
+      "enabled": true
+    },
+    {
+      "id": "sudais",
+      "name": "Sudais",
+      "url_template": "",
+      "local_dir": "data/datasets/juz30_audio/sudais/001",
+      "enabled": true
+    }
+  ]
+}

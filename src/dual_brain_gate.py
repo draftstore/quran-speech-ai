@@ -118,10 +118,14 @@ class DualBrainAudioGate:
 
     def _max_pronunciation_similarity(self, bn_text: str, all_rules: List[dict]) -> float:
         return max(
+<<<<<<< HEAD
             (
                 SequenceMatcher(None, r.get("bangla_pronunciation", ""), bn_text).ratio()
                 for r in all_rules
             ),
+=======
+            (SequenceMatcher(None, r.get("uccharon_bn", ""), bn_text).ratio() for r in all_rules),
+>>>>>>> 4c17202 (feat(data-pipeline): integrate Bengali Quran NLP dataset, multi-reciter audio discovery, and CI/CD quality gate)
             default=0.0,
         )
 

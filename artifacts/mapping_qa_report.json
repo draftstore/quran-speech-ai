@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "arabic_records_processed": 564,
+  "bengali_matched": 564,
+  "coverage_percent": 100.0,
+  "missing_bengali_count": 0,
+  "missing_bengali_sample": [],
+  "qa_violations_count": 0,
+  "qa_violations_sample": [],
+  "output_path": "data\\quran_unified_master.json",
+  "sha256": "dbca94b8f4174d4f2cdcd0992f8d4b9f396082a019011142bbdcbe313d8131ca"
+}

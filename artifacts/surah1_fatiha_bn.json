@@ -1,0 +1,143 @@
+[
+  {
+    "ayah": 1,
+    "uthmani": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    "words_bn": [
+      "বিসমি",
+      "ল্লাহি",
+      "র-রহমানি",
+      "র-রহীম"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001001.mp3",
+    "min_duration_sec": 2.2,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "নিঃশ্বাস না ছেড়ে এক দমে পড়বে, আর শেষের 'রহীম' শব্দে ২ সেকেন্ড টান দেবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:1",
+    "uccharon_bn": "সূরা আল ফাতিহা",
+    "meaning_bn": "অডিও"
+  },
+  {
+    "ayah": 2,
+    "uthmani": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+    "words_bn": [
+      "আলহামদু",
+      "লিল্লাহি",
+      "রব্বি",
+      "ল-আলামীন"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001002.mp3",
+    "min_duration_sec": 2.5,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "এক দমে পড়ে শেষের 'আলামীন' শব্দে নিঃশ্বাস ধরে রেখে ২ সেকেন্ড টান দেবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:2",
+    "uccharon_bn": "পরম করুণাময় ও অসীম দয়ালু আল্লাহর নামে",
+    "meaning_bn": "তাফসীরঃ"
+  },
+  {
+    "ayah": 3,
+    "uthmani": "الرَّحْمَٰنِ الرَّحِيمِ",
+    "words_bn": [
+      "আর-রহমানি",
+      "র-রহীম"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001003.mp3",
+    "min_duration_sec": 1.8,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "'রহমান' শব্দে ১ সেকেন্ড, আর শেষের 'রহীম' শব্দে নিঃশ্বাস না ছেড়ে ২ সেকেন্ড টান দেবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:3",
+    "uccharon_bn": "পরম করুণাময় ও অসীম দয়ালু আল্লাহর নামে",
+    "meaning_bn": ""
+  },
+  {
+    "ayah": 4,
+    "uthmani": "مَالِكِ يَوْمِ الدِّينِ",
+    "words_bn": [
+      "মালিকি",
+      "ইয়াওমি",
+      "দ্দীন"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001004.mp3",
+    "min_duration_sec": 2.0,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "'মা' ১ সেকেন্ড টানবে, আর শেষের 'দ্দীন' শব্দে নিঃশ্বাস না ছেড়ে ২ সেকেন্ড টান দেবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:4",
+    "uccharon_bn": "তাফসীর",
+    "meaning_bn": "তাফসীরঃ"
+  },
+  {
+    "ayah": 5,
+    "uthmani": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+    "words_bn": [
+      "ইয়্যাকা",
+      "না'বুদু",
+      "ওয়া ইয়্যাকা",
+      "নাস্তাঈন"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001005.mp3",
+    "min_duration_sec": 2.8,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "এক দমে পড়বে এবং শেষের 'নাস্তাঈন' শব্দে নিঃশ্বাস ধরে ২ সেকেন্ড টান দেবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:5",
+    "uccharon_bn": "বিছমিল্লা-হির রাহমা-নির রাহীম।",
+    "meaning_bn": ""
+  },
+  {
+    "ayah": 6,
+    "uthmani": "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ",
+    "words_bn": [
+      "ইহদিনা",
+      "ছিরাত্ব",
+      "ল-মুস্তাক্বীম"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001006.mp3",
+    "min_duration_sec": 2.5,
+    "allow_mid_pause": false,
+    "breath_guide_bn": "এক দমে পড়ে শেষের 'মুস্তাক্বীম' শব্দে ২ সেকেন্ড টান দিয়ে থামবে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:6",
+    "uccharon_bn": "মুফতী তাকী উসমানী",
+    "meaning_bn": "তাফসীরঃ"
+  },
+  {
+    "ayah": 7,
+    "uthmani": "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ",
+    "words_bn": [
+      "ছিরাত্ব",
+      "ল্লাযীনা",
+      "আন'আমতা",
+      "আলাইহিম",
+      "গইরি",
+      "ল-মাগদুবি",
+      "আলাইহিম",
+      "ওয়ালা",
+      "দ-দোয়াল্লীন"
+    ],
+    "qari_url": "https://everyayah.com/data/Husary_128kbps/001007.mp3",
+    "min_duration_sec": 5.5,
+    "allow_mid_pause": true,
+    "breath_guide_bn": "আয়াতটি বড়, তাই চাইলে মাঝখানে একবার নিঃশ্বাস নিতে পারো। তবে শেষের 'দোয়াল্লীন' শব্দে নিঃশ্বাস না ছেড়ে ৩ থেকে ৪ সেকেন্ড লম্বা টান দিয়ে পড়বে।",
+    "surah": 1,
+    "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+    "surah_name_en": "Al-Faatiha",
+    "id": "1:7",
+    "uccharon_bn": "তাফসীরঃ",
+    "meaning_bn": ""
+  }
+]
