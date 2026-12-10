@@ -29,12 +29,10 @@ def record(writer, path, status, details=""):
 
 
 def check_zip(source, archive_path, writer, depth=0):
-
     print(f"\nChecking: {archive_path}", flush=True)
 
     try:
         with zipfile.ZipFile(source, "r") as archive:
-
             # Check CRC integrity of all archive members
             bad_file = archive.testzip()
 
@@ -51,7 +49,6 @@ def check_zip(source, archive_path, writer, depth=0):
 
             # Check nested ZIP archives
             for member in archive.infolist():
-
                 if member.is_dir():
                     continue
 
@@ -61,14 +58,11 @@ def check_zip(source, archive_path, writer, depth=0):
                 nested_path = f"{archive_path}::{member.filename}"
 
                 if depth >= MAX_DEPTH or member.file_size > MAX_NESTED_SIZE:
-                    record(
-                        writer, nested_path, "SKIPPED", "Nested archive safety limit"
-                    )
+                    record(writer, nested_path, "SKIPPED", "Nested archive safety limit")
                     continue
 
                 try:
                     with tempfile.TemporaryFile(dir=TEMP_DIR) as temp_file:
-
                         with archive.open(member) as nested:
                             shutil.copyfileobj(nested, temp_file, length=1024 * 1024)
 
@@ -84,7 +78,6 @@ def check_zip(source, archive_path, writer, depth=0):
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 65)
@@ -100,23 +93,17 @@ def main():
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
     zip_files = sorted(
-        file
-        for file in DATASET_ROOT.rglob("*")
-        if file.is_file() and file.suffix.lower() == ".zip"
+        file for file in DATASET_ROOT.rglob("*") if file.is_file() and file.suffix.lower() == ".zip"
     )
 
     print(f"\nPhysical ZIP Files: {len(zip_files)}")
 
     with REPORT_PATH.open("w", newline="", encoding="utf-8-sig") as report:
-
-        writer = csv.DictWriter(
-            report, fieldnames=["archive_path", "status", "details"]
-        )
+        writer = csv.DictWriter(report, fieldnames=["archive_path", "status", "details"])
 
         writer.writeheader()
 
         for index, zip_file in enumerate(zip_files, 1):
-
             print(f"\nArchive {index}/{len(zip_files)}", flush=True)
 
             check_zip(zip_file, str(zip_file), writer)

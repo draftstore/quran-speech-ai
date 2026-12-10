@@ -146,10 +146,7 @@ def run_validation_session(batch_size: int) -> int:
         try:
             process.wait(timeout=180)
         except subprocess.TimeoutExpired:
-            log(
-                "Child process is still running. "
-                "Do not restart validation until it has stopped."
-            )
+            log("Child process is still running. Do not restart validation until it has stopped.")
         raise
 
 
@@ -227,9 +224,7 @@ def main() -> None:
 
         return_code = run_validation_session(args.batch_size)
         if return_code != 0:
-            raise RuntimeError(
-                f"Validation exited with code {return_code}. Scheduler stopped."
-            )
+            raise RuntimeError(f"Validation exited with code {return_code}. Scheduler stopped.")
 
         completed_after, statistics = verify_checkpoint(selected)
         after = len(completed_after)

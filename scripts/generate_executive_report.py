@@ -1,4 +1,4 @@
-﻿import json
+import json
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,7 +12,11 @@ REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 def main() -> None:
     ev = RecitationEvaluator()
-    rows = [json.loads(line) for line in CACHE_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in CACHE_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
     qari_stats = defaultdict(lambda: {"passed": 0, "total": 0})
     failure_reasons = Counter()
@@ -20,7 +24,11 @@ def main() -> None:
 
     for row in rows:
         qari = row["qari"]
-        rule = {"ayah": row["ayah"], "uthmani": row["uthmani"], "min_duration_sec": row["min_duration_sec"]}
+        rule = {
+            "ayah": row["ayah"],
+            "uthmani": row["uthmani"],
+            "min_duration_sec": row["min_duration_sec"],
+        }
         res = ev.evaluate(row["gate_res"], row["duration_sec"], False, rule, [rule])
         qari_stats[qari]["total"] += 1
         if res.passed:

@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
@@ -13,9 +13,15 @@ from src.recitation_evaluator import RecitationEvaluator
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Offline 0-GPU benchmark replay from cached ASR JSONL.")
-    parser.add_argument("--cache", default="artifacts/asr_cache.jsonl", help="Path to ASR cache JSONL")
-    parser.add_argument("--show-failures", type=int, default=15, help="Max failure samples to print")
+    parser = argparse.ArgumentParser(
+        description="Offline 0-GPU benchmark replay from cached ASR JSONL."
+    )
+    parser.add_argument(
+        "--cache", default="artifacts/asr_cache.jsonl", help="Path to ASR cache JSONL"
+    )
+    parser.add_argument(
+        "--show-failures", type=int, default=15, help="Max failure samples to print"
+    )
     args = parser.parse_args()
 
     cache_path = Path(args.cache)
@@ -68,7 +74,7 @@ def main():
     print(f"\n=== OFFLINE REPLAY BENCHMARK ({elapsed}s, 0 GPU) ===")
     print(f"Overall: {passed_count}/{total} passed ({pct}%)")
     for qari, (p, t) in by_qari.items():
-        print(f"  Qari {qari}: {p}/{t} ({round((p/t)*100.0, 2)}%)")
+        print(f"  Qari {qari}: {p}/{t} ({round((p / t) * 100.0, 2)}%)")
     if reasons:
         print("\nTop Failure Reasons:")
         for r, c in reasons.most_common(10):

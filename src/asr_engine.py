@@ -149,9 +149,7 @@ def _build_multipart_payload(
 
     for key, val in fields:
         body.extend(f"--{boundary}\r\n".encode("utf-8"))
-        body.extend(
-            f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode("utf-8")
-        )
+        body.extend(f'Content-Disposition: form-data; name="{key}"\r\n\r\n'.encode("utf-8"))
         body.extend(f"{val}\r\n".encode("utf-8"))
 
     body.extend(f"--{boundary}\r\n".encode("utf-8"))
@@ -190,9 +188,7 @@ class EnterpriseASREngine:
         self.timeout_sec = timeout_sec
         self.enable_local_fallback = enable_local_fallback
         self._local_model = None
-        self.backend = (
-            f"groq:{self.cloud_model}" if self.groq_api_key else "local:faster_whisper"
-        )
+        self.backend = f"groq:{self.cloud_model}" if self.groq_api_key else "local:faster_whisper"
 
     @staticmethod
     def _ensure_cuda_libs_on_path() -> None:
@@ -234,11 +230,7 @@ class EnterpriseASREngine:
                     pass
 
     def _ensure_local_model(self):
-        if (
-            self._local_model is None
-            and HAS_FASTER_WHISPER
-            and WhisperModel is not None
-        ):
+        if self._local_model is None and HAS_FASTER_WHISPER and WhisperModel is not None:
             use_cuda = False
             try:
                 import torch
@@ -261,21 +253,14 @@ class EnterpriseASREngine:
             if use_cuda:
                 self._ensure_cuda_libs_on_path()
                 try:
-                    self._local_model = WhisperModel(
-                        target, device="cuda", compute_type="float16"
-                    )
+                    self._local_model = WhisperModel(target, device="cuda", compute_type="float16")
                     self.backend = f"local:faster_whisper:cuda:{target}"
                     return self._local_model
                 except Exception as exc:
-                    if (
-                        "libcublas" not in str(exc).lower()
-                        and "cublas" not in str(exc).lower()
-                    ):
+                    if "libcublas" not in str(exc).lower() and "cublas" not in str(exc).lower():
                         raise
                     fallback_target = env_model or (
-                        str(self.local_model_dir)
-                        if self.local_model_dir.exists()
-                        else "small"
+                        str(self.local_model_dir) if self.local_model_dir.exists() else "small"
                     )
                     self._local_model = WhisperModel(
                         fallback_target, device="cpu", compute_type="int8"
@@ -291,9 +276,7 @@ class EnterpriseASREngine:
             self.backend = "local:faster_whisper:cpu"
         return self._local_model
 
-    def _transcribe_groq_gpu(
-        self, conditioned_16k: np.ndarray, language: str = "ar"
-    ) -> ASRResult:
+    def _transcribe_groq_gpu(self, conditioned_16k: np.ndarray, language: str = "ar") -> ASRResult:
         t0 = time.perf_counter()
         wav_bytes = _encode_pcm16_wav_bytes(conditioned_16k, sample_rate=16000)
 
@@ -334,12 +317,10 @@ class EnterpriseASREngine:
             text = str(data.get("text", "") or "").strip()
             segments = data.get("segments") or []
             if segments:
-                avg_no_speech = sum(
-                    float(s.get("no_speech_prob", 0.0)) for s in segments
-                ) / len(segments)
-                max_comp_ratio = max(
-                    float(s.get("compression_ratio", 1.0)) for s in segments
+                avg_no_speech = sum(float(s.get("no_speech_prob", 0.0)) for s in segments) / len(
+                    segments
                 )
+                max_comp_ratio = max(float(s.get("compression_ratio", 1.0)) for s in segments)
                 if avg_no_speech > 0.78 or max_comp_ratio > 2.6:
                     return ASRResult(
                         text="",
@@ -409,9 +390,7 @@ class EnterpriseASREngine:
                 error=str(exc),
             )
 
-    def _transcribe_local_cpu(
-        self, conditioned_16k: np.ndarray, language: str = "ar"
-    ) -> ASRResult:
+    def _transcribe_local_cpu(self, conditioned_16k: np.ndarray, language: str = "ar") -> ASRResult:
         t0 = time.perf_counter()
         model = self._ensure_local_model()
         if model is None:
@@ -446,9 +425,7 @@ class EnterpriseASREngine:
                                 end=float(getattr(w, "end", 0.0)),
                             )
                         )
-            speech_dur = (
-                round(max(0.0, words[-1].end - words[0].start), 2) if words else 0.0
-            )
+            speech_dur = round(max(0.0, words[-1].end - words[0].start), 2) if words else 0.0
             last_word_dur = words[-1].duration if words else 0.0
             joined_text = " ".join(texts).strip()
             return ASRResult(
@@ -480,9 +457,7 @@ class EnterpriseASREngine:
             raw_16k = np.asarray(audio_input, dtype=np.float32)
 
         if len(raw_16k) == 0:
-            return ASRResult(
-                text="", backend="none", latency_sec=0.0, error="empty_audio"
-            )
+            return ASRResult(text="", backend="none", latency_sec=0.0, error="empty_audio")
 
         conditioned = condition_studio_audio(raw_16k, sample_rate=16000)
 

@@ -35,7 +35,6 @@ EXPECTED_SESSION_LIMIT = 10000
 
 
 def log(message):
-
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     line = f"[{timestamp}] {message}"
@@ -43,7 +42,6 @@ def log(message):
     print(line, flush=True)
 
     with LOG_FILE.open("a", encoding="utf-8") as file:
-
         file.write(line + "\n")
 
 
@@ -53,26 +51,19 @@ def log(message):
 
 
 def verify_session_limit():
-
     source = VALIDATION_SCRIPT.read_text(encoding="utf-8-sig")
 
     tree = ast.parse(source)
 
     for node in tree.body:
-
         if isinstance(node, ast.Assign):
-
             for target in node.targets:
-
                 if isinstance(target, ast.Name) and target.id == "SESSION_LIMIT":
-
                     limit = ast.literal_eval(node.value)
 
                     if limit != EXPECTED_SESSION_LIMIT:
-
                         raise RuntimeError(
-                            f"SESSION_LIMIT is {limit}. "
-                            f"Expected {EXPECTED_SESSION_LIMIT}."
+                            f"SESSION_LIMIT is {limit}. Expected {EXPECTED_SESSION_LIMIT}."
                         )
 
                     return
@@ -86,7 +77,6 @@ def verify_session_limit():
 
 
 def load_selected_audio():
-
     df = pd.read_csv(INPUT_REPORT, low_memory=False)
 
     selected = df[df["status"].isin(["WARNING", "DECODE_ERROR"])].copy()
@@ -94,7 +84,6 @@ def load_selected_audio():
     selected = selected.drop_duplicates(subset=["file_path"])
 
     if selected.empty:
-
         raise RuntimeError("No selected audio found.")
 
     return selected
@@ -106,7 +95,6 @@ def load_selected_audio():
 
 
 def get_progress(selected):
-
     completed, statistics = verify_checkpoint(selected)
 
     return completed, statistics
@@ -118,15 +106,13 @@ def get_progress(selected):
 
 
 def cooling_break():
-
     log("Cooling break started: 5 minutes.")
 
     for remaining in range(COOLING_SECONDS, 0, -1):
-
         minutes, seconds = divmod(remaining, 60)
 
         print(
-            f"\rNext session starts in " f"{minutes:02d}:{seconds:02d}",
+            f"\rNext session starts in {minutes:02d}:{seconds:02d}",
             end="",
             flush=True,
         )
@@ -144,30 +130,19 @@ def cooling_break():
 
 
 def run_validation_session():
-
-    process = subprocess.Popen(
-        [str(PYTHON_EXE), str(VALIDATION_SCRIPT)], cwd=str(PROJECT_ROOT)
-    )
+    process = subprocess.Popen([str(PYTHON_EXE), str(VALIDATION_SCRIPT)], cwd=str(PROJECT_ROOT))
 
     try:
-
         return process.wait()
 
     except KeyboardInterrupt:
-
-        log("Stop requested. Waiting for " "validation checkpoint.")
+        log("Stop requested. Waiting for validation checkpoint.")
 
         try:
-
             process.wait(timeout=180)
 
         except subprocess.TimeoutExpired:
-
-            log(
-                "Child process is still running. "
-                "Do not restart validation until "
-                "it has stopped."
-            )
+            log("Child process is still running. Do not restart validation until it has stopped.")
 
         raise
 
@@ -178,7 +153,6 @@ def run_validation_session():
 
 
 def main():
-
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     start_time = time.time()
@@ -190,9 +164,7 @@ def main():
     print("=" * 70)
 
     for path in [PYTHON_EXE, VALIDATION_SCRIPT, INPUT_REPORT, OUTPUT_REPORT]:
-
         if not path.is_file():
-
             raise FileNotFoundError(f"Required file missing: {path}")
 
     verify_session_limit()
@@ -212,7 +184,6 @@ def main():
     log("Original Dataset: Read Only")
 
     while True:
-
         completed_before, _ = get_progress(selected)
 
         before = len(completed_before)
@@ -220,7 +191,6 @@ def main():
         remaining = total - before
 
         if remaining == 0:
-
             break
 
         session_number += 1
@@ -241,27 +211,21 @@ def main():
         return_code = run_validation_session()
 
         if return_code != 0:
-
-            raise RuntimeError(
-                f"Validation exited with code " f"{return_code}. Scheduler stopped."
-            )
+            raise RuntimeError(f"Validation exited with code {return_code}. Scheduler stopped.")
 
         completed_after, statistics = get_progress(selected)
 
         after = len(completed_after)
 
         if not completed_before.issubset(completed_after):
-
             raise RuntimeError("Previous checkpoint records missing.")
 
         processed = after - before
 
         if processed <= 0:
-
-            raise RuntimeError("No new progress detected. " "Scheduler stopped.")
+            raise RuntimeError("No new progress detected. Scheduler stopped.")
 
         if processed != expected:
-
             raise RuntimeError(
                 f"Expected {expected} new records, "
                 f"but found {processed}. "
@@ -283,7 +247,6 @@ def main():
         print("=" * 70)
 
         if remaining == 0:
-
             break
 
         cooling_break()
@@ -305,7 +268,6 @@ def main():
     print("\nCUMULATIVE RESULTS")
 
     for status, count in sorted(statistics.items()):
-
         log(f"{status}: {count:,}")
 
     log(f"Report Saved: {OUTPUT_REPORT}")
@@ -319,19 +281,15 @@ def main():
 
 
 if __name__ == "__main__":
-
     try:
-
         main()
 
     except KeyboardInterrupt:
-
         log("SCHEDULER STOPPED BY USER")
         log("Saved checkpoints will be reused.")
         sys.exit(130)
 
     except Exception as error:
-
         log(f"ERROR: {error}")
         log("SCHEDULER STOPPED FOR SAFETY")
         sys.exit(1)

@@ -44,16 +44,12 @@ class DataCollatorSpeechSeq2SeqWithPadding:
 
     def __call__(self, features: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
         input_features = [{"input_features": f["input_features"]} for f in features]
-        batch = self.processor.feature_extractor.pad(
-            input_features, return_tensors="pt"
-        )
+        batch = self.processor.feature_extractor.pad(input_features, return_tensors="pt")
 
         label_features = [{"input_ids": f["labels"]} for f in features]
         labels_batch = self.processor.tokenizer.pad(label_features, return_tensors="pt")
 
-        labels = labels_batch["input_ids"].masked_fill(
-            labels_batch.attention_mask.ne(1), -100
-        )
+        labels = labels_batch["input_ids"].masked_fill(labels_batch.attention_mask.ne(1), -100)
         if (labels[:, 0] == self.decoder_start_token_id).all().cpu().item():
             labels = labels[:, 1:]
 
@@ -127,9 +123,7 @@ def train(mode: str) -> None:
         label_ids[label_ids == -100] = processor.tokenizer.pad_token_id
 
         pred_str = processor.tokenizer.batch_decode(pred_ids, skip_special_tokens=True)
-        label_str = processor.tokenizer.batch_decode(
-            label_ids, skip_special_tokens=True
-        )
+        label_str = processor.tokenizer.batch_decode(label_ids, skip_special_tokens=True)
         wer = wer_metric.compute(predictions=pred_str, references=label_str)
         cer = cer_metric.compute(predictions=pred_str, references=label_str)
         return {
@@ -182,13 +176,9 @@ def train(mode: str) -> None:
     )
 
     trainer.train()
-    trainer.push_to_hub(
-        commit_message=f"feat(model): complete {mode} Whisper fine-tuning"
-    )
+    trainer.push_to_hub(commit_message=f"feat(model): complete {mode} Whisper fine-tuning")
     print("=" * 70)
-    print(
-        f"[SUCCESS] Model & checkpoints pushed to: https://huggingface.co/{hub_model_repo}"
-    )
+    print(f"[SUCCESS] Model & checkpoints pushed to: https://huggingface.co/{hub_model_repo}")
     print("=" * 70)
 
 

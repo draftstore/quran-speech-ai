@@ -18,6 +18,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import edge_tts
 import librosa
 import numpy as np
+
 try:
     import sounddevice as sd
 except Exception:
@@ -129,9 +130,7 @@ def normalize_loudness(audio: np.ndarray, target_rms: float = 0.12) -> np.ndarra
     return np.clip(audio * gain, -0.98, 0.98).astype(np.float32)
 
 
-def _load_pcm_cached(
-    audio_path: Path, target_sr: int = TARGET_PLAYBACK_SR
-) -> Optional[np.ndarray]:
+def _load_pcm_cached(audio_path: Path, target_sr: int = TARGET_PLAYBACK_SR) -> Optional[np.ndarray]:
     """Decodes an audio file once and caches normalized mono PCM in RAM for 0ms replay."""
     key = f"{audio_path.resolve()}@{target_sr}"
     with _PCM_CACHE_LOCK:
@@ -150,9 +149,7 @@ def _load_pcm_cached(
         if arr.ndim > 1:
             arr = np.mean(arr, axis=1).astype(np.float32)
         if sr != target_sr:
-            arr = librosa.resample(arr, orig_sr=sr, target_sr=target_sr).astype(
-                np.float32
-            )
+            arr = librosa.resample(arr, orig_sr=sr, target_sr=target_sr).astype(np.float32)
         arr = normalize_loudness(arr)
         with _PCM_CACHE_LOCK:
             if len(_PCM_CACHE) > 256:
@@ -207,9 +204,7 @@ def play_audio_blocking(audio_path: Optional[Path]) -> bool:
                 sd.wait()
                 return True
             except Exception as exc:
-                if audio_path.suffix.lower() == ".mp3" and _play_mp3_windows(
-                    audio_path
-                ):
+                if audio_path.suffix.lower() == ".mp3" and _play_mp3_windows(audio_path):
                     return True
                 print(f"⚠️ [অডিও প্লেব্যাক স্কিপ হয়েছে]: {exc}")
                 return False
@@ -292,9 +287,7 @@ class HybridVoiceEngine:
         self.clips = {}
         self.human_dir = DEFAULT_HUMAN_DIR
         self.breaker = CircuitBreaker(failure_threshold=4, recovery_timeout=20.0)
-        self._prefetch_pool = ThreadPoolExecutor(
-            max_workers=3, thread_name_prefix="tts_prefetch"
-        )
+        self._prefetch_pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="tts_prefetch")
         TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         self._load_manifest()
 
@@ -355,9 +348,7 @@ class HybridVoiceEngine:
 
         for attempt in range(MAX_TTS_RETRIES + 1):
             voice = MALE_VOICE_CHAIN[min(attempt, len(MALE_VOICE_CHAIN) - 1)]
-            ok = asyncio.run(
-                _generate_tts_atomic(clean_sentence, audio_path, voice=voice)
-            )
+            ok = asyncio.run(_generate_tts_atomic(clean_sentence, audio_path, voice=voice))
             if ok:
                 self.breaker.record_success()
                 return TTSResult(
@@ -454,9 +445,7 @@ class HybridVoiceEngine:
     def play_clip(
         self, clip_id: str, fallback_text: Optional[str] = None, play: bool = True
     ) -> Optional[Path]:
-        audio_path, text_bn, source, resolved_id = self.resolve_clip(
-            clip_id, fallback_text
-        )
+        audio_path, text_bn, source, resolved_id = self.resolve_clip(clip_id, fallback_text)
         if source == "missing":
             print(f"\n[⚠️ Missing Clip | {resolved_id}]: ক্লিপ টেক্সট পাওয়া যায়নি।")
             return None
@@ -516,9 +505,7 @@ class HybridVoiceEngine:
 
     def get_coverage_stats(self) -> dict:
         total = len(self.clips)
-        recorded = sum(
-            1 for cid in self.clips if self._find_human_clip(cid) is not None
-        )
+        recorded = sum(1 for cid in self.clips if self._find_human_clip(cid) is not None)
         return {"total": total, "recorded_human": recorded, "missing": total - recorded}
 
 

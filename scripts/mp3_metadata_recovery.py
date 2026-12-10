@@ -22,13 +22,11 @@ DURATION_THRESHOLD = 2.0
 
 
 def remove_id3_metadata(data):
-
     offset = 0
     tags_removed = 0
 
     # Inspect and remove leading ID3v2 tags.
     while data[offset : offset + 3] == b"ID3":
-
         header = data[offset : offset + 10]
 
         if len(header) < 10:
@@ -45,10 +43,7 @@ def remove_id3_metadata(data):
             raise ValueError("Invalid ID3 tag size")
 
         tag_size = (
-            (size_bytes[0] << 21)
-            | (size_bytes[1] << 14)
-            | (size_bytes[2] << 7)
-            | size_bytes[3]
+            (size_bytes[0] << 21) | (size_bytes[1] << 14) | (size_bytes[2] << 7) | size_bytes[3]
         )
 
         footer_size = 10 if version == 4 and flags & 0x10 else 0
@@ -66,7 +61,6 @@ def remove_id3_metadata(data):
 
     # Remove trailing ID3v1 tag, if present.
     if len(audio_data) >= 128 and audio_data[-128:-125] == b"TAG":
-
         audio_data = audio_data[:-128]
         removed_bytes += 128
         tags_removed += 1
@@ -78,7 +72,6 @@ def remove_id3_metadata(data):
 
 
 def decode_audio(audio_path, sample_rate, channels):
-
     command = [
         FFMPEG,
         "-hide_banner",
@@ -111,10 +104,7 @@ def decode_audio(audio_path, sample_rate, channels):
     ]
 
     with tempfile.TemporaryFile(dir=TEMP_DIR) as pcm:
-
-        process = subprocess.run(
-            command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT
-        )
+        process = subprocess.run(command, stdout=pcm, stderr=subprocess.PIPE, timeout=TIMEOUT)
 
         errors = process.stderr.decode("utf-8", errors="replace").strip()
 
@@ -139,7 +129,6 @@ def decode_audio(audio_path, sample_rate, channels):
 
 
 def test_audio(row, archive, temp_directory):
-
     result = {
         "file_path": row["file_path"],
         "previous_error": row["details"],
@@ -160,7 +149,6 @@ def test_audio(row, archive, temp_directory):
     temporary_audio = temp_directory / "cleaned_audio.mp3"
 
     try:
-
         member = row["file_path"].split("::", 1)[1]
 
         original_data = archive.read(member)
@@ -189,48 +177,37 @@ def test_audio(row, archive, temp_directory):
         original_duration = row["soundfile_duration"]
 
         if pd.notna(original_duration) and float(original_duration) > 0:
-
-            difference = (
-                abs(duration - float(original_duration)) / float(original_duration)
-            ) * 100
+            difference = (abs(duration - float(original_duration)) / float(original_duration)) * 100
 
             result["duration_difference_percent"] = round(difference, 6)
 
             if difference > DURATION_THRESHOLD:
-
                 result["status"] = "DURATION_REVIEW"
 
             elif tags > 0:
-
                 result["status"] = "RECOVERED"
 
             else:
-
                 result["status"] = "DECODED_WITHOUT_ID3"
 
         else:
-
             result["status"] = "DECODED_UNVERIFIED"
 
     except subprocess.TimeoutExpired:
-
         result["status"] = "TIMEOUT"
         result["details"] = "FFmpeg exceeded timeout"
 
     except Exception as error:
-
         result["status"] = "FAILED"
         result["details"] = str(error)
 
     finally:
-
         temporary_audio.unlink(missing_ok=True)
 
     return result
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 65)
@@ -255,9 +232,7 @@ def main():
         print("No failed audio found.")
         return
 
-    failed["archive_path"] = failed["file_path"].apply(
-        lambda value: value.split("::", 1)[0]
-    )
+    failed["archive_path"] = failed["file_path"].apply(lambda value: value.split("::", 1)[0])
 
     print(f"Audio Selected: {len(failed)}")
     print(f"Affected Archives: {failed['archive_path'].nunique()}")
@@ -268,17 +243,12 @@ def main():
     results = []
 
     with tempfile.TemporaryDirectory(dir=TEMP_DIR) as directory:
-
         temp_directory = Path(directory)
 
         with tqdm(total=len(failed), desc="ID3 Recovery", unit="file") as progress:
-
             for archive_path, group in failed.groupby("archive_path"):
-
                 with zipfile.ZipFile(archive_path) as archive:
-
                     for _, row in group.iterrows():
-
                         results.append(test_audio(row, archive, temp_directory))
 
                         progress.update(1)
@@ -299,9 +269,7 @@ def main():
 
     print(
         "Files With ID3 Metadata Removed:",
-        (
-            pd.to_numeric(report["id3_tags_removed"], errors="coerce").fillna(0) > 0
-        ).sum(),
+        (pd.to_numeric(report["id3_tags_removed"], errors="coerce").fillna(0) > 0).sum(),
     )
 
     print(f"Recovered: {recovered}")
@@ -311,17 +279,16 @@ def main():
     print(f"Failed: {stats.get('FAILED', 0)}")
     print(f"Timeout: {stats.get('TIMEOUT', 0)}")
 
-    print(f"Recovery Rate: " f"{recovered / len(report) * 100:.2f}%")
+    print(f"Recovery Rate: {recovered / len(report) * 100:.2f}%")
 
     remaining = report[report["status"] == "FAILED"]
 
     if not remaining.empty:
-
         print("\nREMAINING ERROR DETAILS")
 
         print(remaining[["file_path", "details"]].to_string(index=False))
 
-    print(f"\nElapsed Time: " f"{(time.time() - start_time) / 60:.2f} minutes")
+    print(f"\nElapsed Time: {(time.time() - start_time) / 60:.2f} minutes")
 
     print(f"Report Saved: {OUTPUT_REPORT}")
     print("MP3 METADATA RECOVERY TEST COMPLETED")

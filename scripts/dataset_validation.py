@@ -68,9 +68,7 @@ def write_record(writer, location, size, status):
 def scan_zip(source, archive_path, writer, depth=0):
     try:
         with zipfile.ZipFile(source, "r") as archive:
-
             for member in archive.infolist():
-
                 if member.is_dir():
                     continue
 
@@ -79,7 +77,6 @@ def scan_zip(source, archive_path, writer, depth=0):
                 write_record(writer, member_path, member.file_size, "LISTED")
 
                 if member.filename.lower().endswith(".zip"):
-
                     if depth >= MAX_NESTED_DEPTH or member.file_size > MAX_NESTED_SIZE:
                         stats["Nested ZIP Skipped"] += 1
                         print(f"[SKIPPED] {member_path}")
@@ -89,11 +86,8 @@ def scan_zip(source, archive_path, writer, depth=0):
                         with tempfile.TemporaryFile(
                             dir=PROJECT_ROOT / "processed"
                         ) as temporary_file:
-
                             with archive.open(member) as nested:
-                                shutil.copyfileobj(
-                                    nested, temporary_file, length=1024 * 1024
-                                )
+                                shutil.copyfileobj(nested, temporary_file, length=1024 * 1024)
 
                             temporary_file.seek(0)
 
@@ -125,7 +119,6 @@ def main():
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     with REPORT_PATH.open("w", newline="", encoding="utf-8-sig") as report:
-
         writer = csv.DictWriter(
             report,
             fieldnames=["file_path", "category", "extension", "size_bytes", "status"],
@@ -134,7 +127,6 @@ def main():
         writer.writeheader()
 
         for file in tqdm(files, desc="Scanning"):
-
             try:
                 write_record(writer, str(file), file.stat().st_size, "LISTED")
 

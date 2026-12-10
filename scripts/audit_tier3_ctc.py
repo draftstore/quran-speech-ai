@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 import librosa
 
@@ -12,7 +12,14 @@ HYBRID_PATH = Path("artifacts/asr_cache_hybrid_juz30.jsonl")
 
 
 def _report_score(rep) -> float:
-    for attr in ("overall_score", "overall_gop", "overall_score_pct", "score", "mean_score", "score_pct"):
+    for attr in (
+        "overall_score",
+        "overall_gop",
+        "overall_score_pct",
+        "score",
+        "mean_score",
+        "score_pct",
+    ):
         val = getattr(rep, attr, None)
         if isinstance(val, (int, float)):
             return round(float(val), 1)
@@ -24,7 +31,11 @@ def main() -> None:
     ev = RecitationEvaluator()
     aligner = ArabicPronunciationAligner(lazy=True)
 
-    rows = [json.loads(line) for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     surah_map = {}
     for line in GROQ_PATH.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -34,7 +45,11 @@ def main() -> None:
     failed_by_surah: dict[tuple[str, int], list[int]] = {}
     already_passed = 0
     for idx, row in enumerate(rows):
-        rule = {"ayah": row["ayah"], "uthmani": row["uthmani"], "min_duration_sec": row["min_duration_sec"]}
+        rule = {
+            "ayah": row["ayah"],
+            "uthmani": row["uthmani"],
+            "min_duration_sec": row["min_duration_sec"],
+        }
         res = ev.evaluate(row["gate_res"], row["duration_sec"], False, rule, [rule])
         if res.passed:
             already_passed += 1
@@ -42,7 +57,9 @@ def main() -> None:
             failed_by_surah.setdefault((row["qari"], int(row["surah"])), []).append(idx)
 
     total_failed = sum(len(v) for v in failed_by_surah.values())
-    print(f"Base Hybrid Passed: {already_passed}/{len(rows)} ({already_passed/len(rows)*100:.2f}%)")
+    print(
+        f"Base Hybrid Passed: {already_passed}/{len(rows)} ({already_passed / len(rows) * 100:.2f}%)"
+    )
     print(f"Running Tier-3 CTC GOP Audit on {total_failed} remaining ayahs...", flush=True)
 
     recovered = 0
@@ -93,7 +110,9 @@ def main() -> None:
     final_passed = already_passed + recovered
     print("\n=== TIER-3 CTC GOP AUDIT RESULTS ===")
     print(f"Tier-3 Recovered: +{recovered}/{total_failed} ayahs")
-    print(f"New Projected Overall: {final_passed}/{len(rows)} ({final_passed/len(rows)*100:.2f}%)")
+    print(
+        f"New Projected Overall: {final_passed}/{len(rows)} ({final_passed / len(rows) * 100:.2f}%)"
+    )
     print(f"Negative Control (Zero False Pass): {neg_false_pass}/{neg_tested} false passes")
     print(f"Sample Recovered: {sample_recovered}")
     print(f"Sample Still Failed: {sample_still_failed}")

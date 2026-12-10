@@ -19,11 +19,7 @@ df["extension"] = df["file_path"].str.extract(r"(\.[a-zA-Z0-9]+)$")[0].str.lower
 warnings = df[df["status"] == "WARNING"].copy()
 errors = df[df["status"] == "DECODE_ERROR"]
 
-frames = (
-    warnings["details"]
-    .str.extract(r"Expected (\d+) frames; decoded (\d+)")
-    .astype(float)
-)
+frames = warnings["details"].str.extract(r"Expected (\d+) frames; decoded (\d+)").astype(float)
 
 warnings["frame_difference"] = frames[1] - frames[0]
 
@@ -63,8 +59,7 @@ sections = [
 ]
 
 report = "\n\n".join(
-    "=" * 70 + "\n" + title + "\n" + "=" * 70 + "\n" + content
-    for title, content in sections
+    "=" * 70 + "\n" + title + "\n" + "=" * 70 + "\n" + content for title, content in sections
 )
 
 OUTPUT.write_text(report, encoding="utf-8")

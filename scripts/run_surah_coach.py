@@ -28,9 +28,7 @@ CACHE_DIR = ROOT / "data" / "audio_cache" / "qari"
 
 
 def _resolve_qari_clip(url: str, qari_id: str, surah_id: int, ayah_id: int) -> Path:
-    golden = (
-        DATASET_ROOT / qari_id / f"{surah_id:03d}" / f"{surah_id:03d}{ayah_id:03d}.mp3"
-    )
+    golden = DATASET_ROOT / qari_id / f"{surah_id:03d}" / f"{surah_id:03d}{ayah_id:03d}.mp3"
     if golden.exists() and golden.stat().st_size > 1000:
         return golden
 
@@ -50,9 +48,7 @@ def _record_mic_wav(timeout_sec: int = 8, phrase_limit_sec: int = 18) -> bytes:
         print("  [MIC] Adjusting for room noise (1s)...")
         recognizer.adjust_for_ambient_noise(source, duration=0.8)
         print("  [MIC] Recite NOW...")
-        audio = recognizer.listen(
-            source, timeout=timeout_sec, phrase_time_limit=phrase_limit_sec
-        )
+        audio = recognizer.listen(source, timeout=timeout_sec, phrase_time_limit=phrase_limit_sec)
     return audio.get_wav_data()
 
 
@@ -85,9 +81,7 @@ def main() -> None:
 
     for rule in rules:
         aid = int(rule["ayah"])
-        print(
-            f"\n--- Ayah {aid}/{len(rules)} (min_dur={rule.get('min_duration_sec')}s) ---"
-        )
+        print(f"\n--- Ayah {aid}/{len(rules)} (min_dur={rule.get('min_duration_sec')}s) ---")
         print(f"Arabic: {rule['uthmani']}")
         print(f"Qari Audio: {rule['qari_url']}")
 
@@ -96,11 +90,7 @@ def main() -> None:
             if hasattr(os, "startfile"):
                 os.startfile(str(clip))
 
-        cmd = (
-            input("Press [Enter] to record, 's' to skip ayah, or 'q' to quit: ")
-            .strip()
-            .lower()
-        )
+        cmd = input("Press [Enter] to record, 's' to skip ayah, or 'q' to quit: ").strip().lower()
         if cmd == "q":
             break
         if cmd == "s":

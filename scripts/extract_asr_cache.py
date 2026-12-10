@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -49,7 +49,9 @@ def run_fail_fast_canary(repo, qari: str) -> None:
             all_rules=rules,
             snr_db=snr_db,
         )
-        print(f"  {surah}:{ayah} -> passed={eval_res.passed} | score={eval_res.score_pct} | route={gate_res.get('route')}")
+        print(
+            f"  {surah}:{ayah} -> passed={eval_res.passed} | score={eval_res.score_pct} | route={gate_res.get('route')}"
+        )
         if not eval_res.passed:
             raise RuntimeError(
                 f"[FAIL-FAST ABORT] Canary {surah}:{ayah} failed (score={eval_res.score_pct}, reason={eval_res.primary_reason}). Stopping to save GPU."
@@ -58,10 +60,20 @@ def run_fail_fast_canary(repo, qari: str) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Extract ASR cache once on GPU with Fail-Fast & Checkpointing.")
+    parser = argparse.ArgumentParser(
+        description="Extract ASR cache once on GPU with Fail-Fast & Checkpointing."
+    )
     parser.add_argument("--qaris", nargs="+", default=["husary"], help="List of Qari IDs")
-    parser.add_argument("--surahs", nargs="+", type=int, default=list(range(78, 115)), help="Surah numbers (default: Juz 30)")
-    parser.add_argument("--out", default="artifacts/asr_cache.jsonl", help="Output JSONL cache path")
+    parser.add_argument(
+        "--surahs",
+        nargs="+",
+        type=int,
+        default=list(range(78, 115)),
+        help="Surah numbers (default: Juz 30)",
+    )
+    parser.add_argument(
+        "--out", default="artifacts/asr_cache.jsonl", help="Output JSONL cache path"
+    )
     parser.add_argument("--skip-canary", action="store_true", help="Skip fail-fast canary check")
     args = parser.parse_args()
 
@@ -88,7 +100,9 @@ def main():
                     try:
                         mp3 = b._resolve_mp3(surah, ayah, qari)
                         wav = b._to_wav_16k(mp3, qari)
-                        audio_16k = bridge._decode_audio_to_16k_mono(wav.read_bytes(), filename=wav.name)
+                        audio_16k = bridge._decode_audio_to_16k_mono(
+                            wav.read_bytes(), filename=wav.name
+                        )
                         duration_sec = round(float(len(audio_16k)) / bridge.TARGET_SR, 3)
                         snr_db = float(bridge.estimate_snr_db(audio_16k))
                         gate_res = bridge.runtime.gate.analyze_turn(audio_16k, rule, rules)

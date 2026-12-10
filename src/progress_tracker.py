@@ -40,9 +40,7 @@ class UserProgressTracker:
 
         entry = surah_data[key]
         prev_score = entry["last_score"]
-        improvement = (
-            round(score_pct - prev_score, 1) if prev_score is not None else 0.0
-        )
+        improvement = round(score_pct - prev_score, 1) if prev_score is not None else 0.0
 
         entry["attempts"] += 1
         entry["last_score"] = round(score_pct, 1)

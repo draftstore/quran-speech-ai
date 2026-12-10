@@ -1,4 +1,4 @@
-﻿import difflib
+import difflib
 import json
 from pathlib import Path
 
@@ -72,23 +72,25 @@ def align_surah_words_to_ayahs(words: list[dict], rules: list[dict]) -> list[dic
             dur = 0.0
 
         min_dur = float(rule.get("min_duration_sec", 1.0))
-        aligned_records.append({
-            "ayah": int(rule["ayah"]),
-            "uthmani": rule.get("uthmani", ""),
-            "min_duration_sec": min_dur,
-            "duration_sec": max(dur, min_dur) if text else 0.0,
-            "snr_db": 25.0,
-            "gate_res": {
-                "route": "ARABIC_RECITATION" if text else "UNCLEAR",
-                "arabic_text": text,
-                "bengali_text": "",
-                "current_similarity": 1.0 if text else 0.0,
-                "max_surah_similarity": 1.0 if text else 0.0,
-                "matched_ayah_num": int(rule["ayah"]) if text else None,
-                "avg_logprob": -0.1,
-                "early_exit": False,
-            },
-        })
+        aligned_records.append(
+            {
+                "ayah": int(rule["ayah"]),
+                "uthmani": rule.get("uthmani", ""),
+                "min_duration_sec": min_dur,
+                "duration_sec": max(dur, min_dur) if text else 0.0,
+                "snr_db": 25.0,
+                "gate_res": {
+                    "route": "ARABIC_RECITATION" if text else "UNCLEAR",
+                    "arabic_text": text,
+                    "bengali_text": "",
+                    "current_similarity": 1.0 if text else 0.0,
+                    "max_surah_similarity": 1.0 if text else 0.0,
+                    "matched_ayah_num": int(rule["ayah"]) if text else None,
+                    "avg_logprob": -0.1,
+                    "early_exit": False,
+                },
+            }
+        )
     return aligned_records
 
 

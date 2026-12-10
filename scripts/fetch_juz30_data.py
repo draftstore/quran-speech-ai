@@ -31,7 +31,9 @@ def _fetch_surah(surah_id: int, retries: int = 3) -> Dict[str, Any]:
                 payload = json.loads(resp.read().decode("utf-8"))
             if payload.get("code") == 200 and "data" in payload:
                 return payload["data"]
-            raise RuntimeError(f"Unexpected API response for Surah {surah_id}: {payload.get('status')}")
+            raise RuntimeError(
+                f"Unexpected API response for Surah {surah_id}: {payload.get('status')}"
+            )
         except Exception as exc:
             last_err = exc
             time.sleep(0.8 * attempt)
@@ -84,7 +86,9 @@ def main() -> None:
             "description": "Scholar-verified Tajweed/duration overrides keyed by 'surah:ayah'",
             "overrides": {},
         }
-        OVERRIDES_PATH.write_text(json.dumps(template, ensure_ascii=False, indent=2), encoding="utf-8")
+        OVERRIDES_PATH.write_text(
+            json.dumps(template, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
 
     print()
     print(f"[DONE] Saved {len(surahs_out)} Surahs / {total_ayahs} Ayahs to {OUTPUT_PATH}")

@@ -28,7 +28,6 @@ stats = Counter()
 
 
 def check_audio(source, location, size, writer, progress):
-
     result = {
         "file_path": location,
         "size_bytes": size,
@@ -48,7 +47,6 @@ def check_audio(source, location, size, writer, progress):
 
         else:
             with sf.SoundFile(source) as audio:
-
                 result["format"] = audio.format
                 result["sample_rate"] = audio.samplerate
                 result["channels"] = audio.channels
@@ -80,8 +78,7 @@ def check_audio(source, location, size, writer, progress):
                 elif expected_frames > 0 and decoded_frames != expected_frames:
                     result["status"] = "WARNING"
                     result["details"] = (
-                        f"Expected {expected_frames} frames; "
-                        f"decoded {decoded_frames}"
+                        f"Expected {expected_frames} frames; decoded {decoded_frames}"
                     )
 
                 else:
@@ -99,12 +96,9 @@ def check_audio(source, location, size, writer, progress):
 
 
 def scan_zip(source, archive_path, writer, progress, depth=0):
-
     try:
         with zipfile.ZipFile(source, "r") as archive:
-
             for member in archive.infolist():
-
                 if member.is_dir():
                     continue
 
@@ -112,25 +106,18 @@ def scan_zip(source, archive_path, writer, progress, depth=0):
                 extension = Path(member.filename).suffix.lower()
 
                 if extension in AUDIO_EXTENSIONS:
-
                     try:
                         if member.file_size <= MAX_AUDIO_MEMORY:
-
                             with archive.open(member) as audio_file:
                                 data = io.BytesIO(audio_file.read())
 
                             with data:
-                                check_audio(
-                                    data, location, member.file_size, writer, progress
-                                )
+                                check_audio(data, location, member.file_size, writer, progress)
 
                         else:
                             with tempfile.TemporaryFile(dir=TEMP_DIR) as temp_file:
-
                                 with archive.open(member) as audio_file:
-                                    shutil.copyfileobj(
-                                        audio_file, temp_file, length=1024 * 1024
-                                    )
+                                    shutil.copyfileobj(audio_file, temp_file, length=1024 * 1024)
 
                                 temp_file.seek(0)
 
@@ -147,7 +134,6 @@ def scan_zip(source, archive_path, writer, progress, depth=0):
                         tqdm.write(f"[ERROR] {location}: {error}")
 
                 elif extension == ".zip":
-
                     if depth >= MAX_DEPTH or member.file_size > MAX_NESTED_SIZE:
                         stats["Nested ZIP Skipped"] += 1
                         tqdm.write(f"[SKIPPED] {location}")
@@ -155,11 +141,8 @@ def scan_zip(source, archive_path, writer, progress, depth=0):
 
                     try:
                         with tempfile.TemporaryFile(dir=TEMP_DIR) as temp_file:
-
                             with archive.open(member) as nested:
-                                shutil.copyfileobj(
-                                    nested, temp_file, length=1024 * 1024
-                                )
+                                shutil.copyfileobj(nested, temp_file, length=1024 * 1024)
 
                             temp_file.seek(0)
 
@@ -175,7 +158,6 @@ def scan_zip(source, archive_path, writer, progress, depth=0):
 
 
 def main():
-
     start_time = time.time()
 
     print("=" * 65)
@@ -196,7 +178,6 @@ def main():
     print("Starting full audio decoding...\n")
 
     with REPORT_PATH.open("w", newline="", encoding="utf-8-sig") as report:
-
         writer = csv.DictWriter(
             report,
             fieldnames=[
@@ -214,23 +195,15 @@ def main():
 
         writer.writeheader()
 
-        with tqdm(
-            total=EXPECTED_AUDIO_FILES, desc="Checking Audio", unit="file"
-        ) as progress:
-
+        with tqdm(total=EXPECTED_AUDIO_FILES, desc="Checking Audio", unit="file") as progress:
             for file in files:
-
                 extension = file.suffix.lower()
 
                 try:
                     if extension in AUDIO_EXTENSIONS:
-
-                        check_audio(
-                            str(file), str(file), file.stat().st_size, writer, progress
-                        )
+                        check_audio(str(file), str(file), file.stat().st_size, writer, progress)
 
                     elif extension == ".zip":
-
                         scan_zip(file, str(file), writer, progress)
 
                 except Exception as error:

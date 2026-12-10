@@ -32,9 +32,7 @@ REPORT_PATH = ROOT / "data" / "benchmark_juz30_report.json"
 
 
 def _resolve_mp3(surah_id: int, ayah_id: int, qari_id: str) -> Path:
-    golden = (
-        DATASET_ROOT / qari_id / f"{surah_id:03d}" / f"{surah_id:03d}{ayah_id:03d}.mp3"
-    )
+    golden = DATASET_ROOT / qari_id / f"{surah_id:03d}" / f"{surah_id:03d}{ayah_id:03d}.mp3"
     if golden.exists() and golden.stat().st_size > 1000:
         return golden
 
@@ -90,9 +88,7 @@ def _parse_surahs(raw: str) -> List[int]:
 
 def _save_report(results: List[Dict[str, Any]]) -> None:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(
-        json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    REPORT_PATH.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main() -> None:
@@ -123,20 +119,14 @@ def main() -> None:
     qari_ids = [q.strip().lower() for q in args.qaris.split(",") if q.strip()]
     for q in qari_ids:
         if q not in QARI_REGISTRY:
-            raise SystemExit(
-                f"Invalid qari '{q}'. Valid: {', '.join(QARI_REGISTRY.keys())}"
-            )
+            raise SystemExit(f"Invalid qari '{q}'. Valid: {', '.join(QARI_REGISTRY.keys())}")
 
     results: List[Dict[str, Any]] = []
     done_keys: Set[Tuple[str, int, int]] = set()
     if args.resume and REPORT_PATH.exists():
         results = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
-        done_keys = {
-            (r["qari_id"], int(r["surah_id"]), int(r["ayah_id"])) for r in results
-        }
-        print(
-            f"[RESUME] Loaded {len(done_keys)} already-evaluated clips from {REPORT_PATH}"
-        )
+        done_keys = {(r["qari_id"], int(r["surah_id"]), int(r["ayah_id"])) for r in results}
+        print(f"[RESUME] Loaded {len(done_keys)} already-evaluated clips from {REPORT_PATH}")
 
     repo = QuranRuleRepository()
     client = TestClient(app)
@@ -173,9 +163,7 @@ def main() -> None:
 
                     body = (
                         resp.json()
-                        if resp.headers.get("content-type", "").startswith(
-                            "application/json"
-                        )
+                        if resp.headers.get("content-type", "").startswith("application/json")
                         else {}
                     )
                     score = body.get("score_pct", body.get("score", body.get("overall_score", "-")))
@@ -218,9 +206,7 @@ def main() -> None:
         ok = sum(flags)
         pct = (ok / len(flags) * 100) if flags else 0.0
         print(f"  Qari {qid:<8} -> {ok:4d}/{len(flags):<4d} passed ({pct:5.1f}%)")
-    print(
-        f"[DONE] Total evaluated: {len(results)} | Passed: {passed_count}/{len(results)}"
-    )
+    print(f"[DONE] Total evaluated: {len(results)} | Passed: {passed_count}/{len(results)}")
     print(f"[REPORT] Saved detailed JSON to {REPORT_PATH}")
 
 

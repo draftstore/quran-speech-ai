@@ -72,9 +72,7 @@ def _download_one(task: Tuple[str, int, int]) -> Dict[str, Any]:
                 with urllib.request.urlopen(req, timeout=25) as resp:
                     payload = resp.read()
                 if len(payload) < 1000:
-                    raise RuntimeError(
-                        f"Audio payload too small ({len(payload)} bytes)"
-                    )
+                    raise RuntimeError(f"Audio payload too small ({len(payload)} bytes)")
                 mp3_path.write_bytes(payload)
                 status = "downloaded"
                 break
@@ -130,9 +128,7 @@ def _calibrate_juz30_rules(records: List[Dict[str, Any]]) -> int:
             updated += 1
 
     raw["calibrated_at"] = datetime.now(timezone.utc).isoformat()
-    JUZ30_RULES_PATH.write_text(
-        json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    JUZ30_RULES_PATH.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
     return updated
 
 
@@ -161,9 +157,7 @@ def main() -> None:
     qari_ids = [q.strip().lower() for q in args.qaris.split(",") if q.strip()]
     for q in qari_ids:
         if q not in QARI_REGISTRY:
-            raise SystemExit(
-                f"Invalid qari '{q}'. Valid: {', '.join(QARI_REGISTRY.keys())}"
-            )
+            raise SystemExit(f"Invalid qari '{q}'. Valid: {', '.join(QARI_REGISTRY.keys())}")
 
     repo = QuranRuleRepository()
     tasks: List[Tuple[str, int, int]] = []
@@ -175,9 +169,7 @@ def main() -> None:
             for qid in qari_ids:
                 tasks.append((qid, sid, aid))
 
-    print(
-        f"==> Preparing Golden Dataset: {len(tasks)} audio clips across {len(qari_ids)} Qaris..."
-    )
+    print(f"==> Preparing Golden Dataset: {len(tasks)} audio clips across {len(qari_ids)} Qaris...")
     records: List[Dict[str, Any]] = []
     failed = 0
     done = 0
@@ -203,9 +195,7 @@ def main() -> None:
         "clips": records,
     }
     DATASET_ROOT.mkdir(parents=True, exist_ok=True)
-    MANIFEST_PATH.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[DONE] Manifest saved to {MANIFEST_PATH} (failed: {failed})")
 
     if args.calibrate:

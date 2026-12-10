@@ -150,7 +150,16 @@ class TestQuranAICoachPipeline(unittest.TestCase):
         import numpy as np
         from src.pronunciation_aligner import score_from_log_probs
 
-        vocab = {"<pad>": 0, "|": 1, "\u0635": 2, "\u0633": 3, "\u0631": 4, "\u0627": 5, "\u0637": 6, "\u0652": 7}
+        vocab = {
+            "<pad>": 0,
+            "|": 1,
+            "\u0635": 2,
+            "\u0633": 3,
+            "\u0631": 4,
+            "\u0627": 5,
+            "\u0637": 6,
+            "\u0652": 7,
+        }
         lp = np.full((12, 8), -8.0, dtype=np.float32)
         # Frames strongly favor sukoon (harakaat id=7) + exact base letters -> harakaat MUST be masked out
         seq = [2, 2, 2, 4, 4, 4, 5, 5, 5, 6, 6, 6]
@@ -166,10 +175,13 @@ class TestQuranAICoachPipeline(unittest.TestCase):
         for t in range(3):
             lp_bad[t, 2] = -4.0
             lp_bad[t, 3] = -0.05
-        rep_bad = score_from_log_probs(lp_bad, "\u0635\u0631\u0627\u0637", vocab, blank_id=0, delim_id=1)
+        rep_bad = score_from_log_probs(
+            lp_bad, "\u0635\u0631\u0627\u0637", vocab, blank_id=0, delim_id=1
+        )
         self.assertTrue(rep_bad.ok)
         self.assertFalse(rep_bad.all_words_passed())
         self.assertTrue(len(rep_bad.makhraj_tips_bn) >= 1)
+
 
 if __name__ == "__main__":
     unittest.main()

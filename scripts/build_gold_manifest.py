@@ -13,13 +13,9 @@ import yaml
 # =====================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SILVER_PARQUET = (
-    PROJECT_ROOT / "processed" / "manifests" / "dataset_silver_manifest.parquet"
-)
+SILVER_PARQUET = PROJECT_ROOT / "processed" / "manifests" / "dataset_silver_manifest.parquet"
 RECITER_MAP_YAML = PROJECT_ROOT / "configs" / "reciter_canonical_map.yaml"
-GOLD_ASR_PARQUET = (
-    PROJECT_ROOT / "processed" / "manifests" / "dataset_gold_asr_manifest.parquet"
-)
+GOLD_ASR_PARQUET = PROJECT_ROOT / "processed" / "manifests" / "dataset_gold_asr_manifest.parquet"
 GOLD_SUMMARY_JSON = PROJECT_ROOT / "reports" / "gold_manifest_summary.json"
 
 DATASET_DIR = Path(os.environ.get("QURANAI_DATASET_DIR", r"E:\Dataset"))
@@ -66,9 +62,7 @@ def load_reciter_map() -> dict[str, dict]:
 
 def assign_reciter_disjoint_splits(df: pd.DataFrame) -> dict[str, str]:
     """Assign each known eligible reciter strictly to train, val, or test."""
-    eligible = df[
-        df["gold_asr_eligible"] & (df["canonical_reciter_id"] != "unknown_reciter")
-    ]
+    eligible = df[df["gold_asr_eligible"] & (df["canonical_reciter_id"] != "unknown_reciter")]
     reciter_hours = (
         eligible.groupby("canonical_reciter_id")["final_duration_seconds"]
         .sum()
@@ -199,11 +193,7 @@ def build_gold_manifest() -> dict:
     val_r = set(known_eval[known_eval["split"] == "val"]["canonical_reciter_id"])
     test_r = set(known_eval[known_eval["split"] == "test"]["canonical_reciter_id"])
 
-    if not (
-        train_r.isdisjoint(val_r)
-        and train_r.isdisjoint(test_r)
-        and val_r.isdisjoint(test_r)
-    ):
+    if not (train_r.isdisjoint(val_r) and train_r.isdisjoint(test_r) and val_r.isdisjoint(test_r)):
         raise RuntimeError("SPEAKER LEAKAGE DETECTED across train/val/test!")
 
     GOLD_ASR_PARQUET.parent.mkdir(parents=True, exist_ok=True)
@@ -214,9 +204,7 @@ def build_gold_manifest() -> dict:
         sub = asr[asr["split"] == split_name]
         split_stats[split_name] = {
             "files": int(len(sub)),
-            "hours": round(
-                float(sub["final_duration_seconds"].fillna(0).sum()) / 3600, 2
-            ),
+            "hours": round(float(sub["final_duration_seconds"].fillna(0).sum()) / 3600, 2),
             "unique_canonical_reciters": int(sub["canonical_reciter_id"].nunique()),
             "within_30s_files": int(sub["within_30s_limit"].sum()),
         }
@@ -259,7 +247,7 @@ def main() -> None:
     print(f"Gold Eligible Records:   {summary['gold_eligible_records']:,}")
     print(f"Gold Eligible Hours:     {summary['gold_eligible_hours']:,.2f} hrs")
     print(f"Excluded Records:        {summary['excluded_records']:,}")
-    print(f"Zero Speaker Leakage:    " f"{summary['zero_speaker_leakage_verified']}")
+    print(f"Zero Speaker Leakage:    {summary['zero_speaker_leakage_verified']}")
     print(f"Parquet File Size:       {summary['parquet_size_mb']} MB")
     print("-" * 70)
     print("SPLIT BREAKDOWN (RECITER-DISJOINT):")

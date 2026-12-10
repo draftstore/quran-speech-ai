@@ -32,9 +32,7 @@ class CuratePayload(BaseModel):
 
 def _normalize_record(raw: Dict[str, Any]) -> Dict[str, Any]:
     if "route" not in raw:
-        raw["route"] = (
-            "BENGALI_CONVERSATION" if "user_text_bn" in raw else "ARABIC_RECITATION"
-        )
+        raw["route"] = "BENGALI_CONVERSATION" if "user_text_bn" in raw else "ARABIC_RECITATION"
     raw.setdefault("student_name", "demo_student")
     raw.setdefault("guardrail_flag", "OK")
     return raw
@@ -73,9 +71,7 @@ def _read_student_profiles() -> List[Dict[str, Any]]:
         if not isinstance(udata, dict):
             continue
         # user_progress.json-এ সরাসরি আয়াত ডিক্ট বা {"ayahs": {...}} যেকোনো ফরম্যাট সাপোর্ট করবে
-        ayah_map = (
-            udata.get("ayahs", udata) if isinstance(udata.get("ayahs"), dict) else udata
-        )
+        ayah_map = udata.get("ayahs", udata) if isinstance(udata.get("ayahs"), dict) else udata
         ayah_rows = []
         mastered = 0
         total_attempts = 0
@@ -114,9 +110,7 @@ def _read_student_profiles() -> List[Dict[str, Any]]:
             }
         )
 
-    students.sort(
-        key=lambda s: (s["mastered_count"], s["avg_best_score"]), reverse=True
-    )
+    students.sort(key=lambda s: (s["mastered_count"], s["avg_best_score"]), reverse=True)
     return students
 
 
@@ -150,9 +144,7 @@ async def live_stream():
                     last_pos = 0
 
                 if current_size > last_pos:
-                    with open(
-                        TELEMETRY_LOG, "r", encoding="utf-8", errors="replace"
-                    ) as f:
+                    with open(TELEMETRY_LOG, "r", encoding="utf-8", errors="replace") as f:
                         f.seek(last_pos)
                         new_lines = f.readlines()
                         last_pos = f.tell()
