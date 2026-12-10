@@ -57,3 +57,5 @@ reports/
 # Ignore raw audio files
 *.mp3
 *.wav
+data/raw/
+data/processed/

@@ -39,6 +39,7 @@ from src.asr_engine import EnterpriseASREngine
 from src.dual_brain_gate import DualBrainAudioGate, estimate_snr_db
 from src.dynamic_coach_brain import DynamicCoachBrain
 from src.recitation_evaluator import RecitationEvaluator
+from src.hybrid_asr_engine import CommercialHybridEvaluator
 
 TARGET_SR = 16000
 
@@ -199,6 +200,7 @@ class BridgeRuntime:
         self._asr: Optional[EnterpriseASREngine] = None
         self._gate: Optional[DualBrainAudioGate] = None
         self._evaluator: Optional[RecitationEvaluator] = None
+        self._hybrid_evaluator: Optional[CommercialHybridEvaluator] = None
         self._coach: Optional[DynamicCoachBrain] = None
         self._repo: QuranRuleRepository = QuranRuleRepository()
         self._scheduler: Optional[BridgeScheduler] = None
@@ -237,6 +239,12 @@ class BridgeRuntime:
         return self._evaluator
 
     @property
+    def hybrid_evaluator(self) -> CommercialHybridEvaluator:
+        if self._hybrid_evaluator is None:
+            self._hybrid_evaluator = CommercialHybridEvaluator(evaluator=self.evaluator)
+        return self._hybrid_evaluator
+
+    @property
     def coach(self) -> DynamicCoachBrain:
         if self._coach is None:
             self._coach = DynamicCoachBrain()
@@ -266,6 +274,20 @@ async def lifespan(_: FastAPI):
     }
     if enable_scheduler:
         runtime.scheduler.start()
+
+    # Commercial Pre-Warmup: initialize gate & hybrid evaluator once at startup
+    prewarm_env = os.getenv("PREWARM_MODELS", "true").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    if prewarm_env:
+        try:
+            _ = runtime.gate
+            _ = runtime.hybrid_evaluator
+        except Exception:
+            pass
     try:
         yield
     finally:
@@ -453,16 +475,19 @@ async def evaluate_recitation(
 
     snr_db = float(estimate_snr_db(audio_16k))
     gate_res = runtime.gate.analyze_turn(audio_16k, rule, all_rules)
-    eval_res = runtime.evaluator.evaluate(
-        gate_res=gate_res,
+    hybrid_out = runtime.hybrid_evaluator.evaluate_with_cascade(
+        tier1_gate_res=gate_res,
         speech_span_sec=duration_sec,
         has_long_pause=has_long_pause,
         rule=rule,
         all_rules=all_rules,
+        audio_16k=audio_16k,
+        sr=TARGET_SR,
         snr_db=snr_db,
         prev_score=prev_score,
         attempt_num=attempt_num,
     )
+    eval_res = hybrid_out.result
 
     return EvaluationResponse(
         surah_id=surah_id,
@@ -482,7 +507,7 @@ async def evaluate_recitation(
         word_order_error=bool(eval_res.word_order_error),
         audio_duration_sec=duration_sec,
         snr_db=round(snr_db, 2),
-        transcript_ar=str(gate_res.get("transcript", gate_res.get("text", "")) or ""),
+        transcript_ar=str(hybrid_out.transcript_used or gate_res.get("transcript", gate_res.get("text", "")) or ""),
     )
 
 
