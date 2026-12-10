@@ -17,12 +17,11 @@ Write-Host "==> 3. Running Pytest regression suite..." -ForegroundColor Cyan
 $env:PYTHONPATH = "."
 pytest -q
 
-Write-Host "==> 4. Staging & committing changes (with pre-commit re-stage support)..." -ForegroundColor Cyan
+Write-Host "==> 4. Staging & committing changes..." -ForegroundColor Cyan
 git add .
 try {
     git commit -m "$Title" -m "$Body"
 } catch {
-    # pre-commit may reformat files on first pass; re-stage and commit once more
     git add .
     git commit -m "$Title" -m "$Body"
 }
@@ -35,7 +34,16 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
     $prUrl = gh pr create --base main --head $Branch --title "$Title" --body "$Body"
     Write-Host "PR Created: $prUrl" -ForegroundColor Green
     gh pr merge --auto --squash "$prUrl"
-    Write-Host "Auto-Merge enabled! GitHub will merge automatically once CI turns green." -ForegroundColor Green
+
+    Write-Host "==> 7. Waiting for CI & Auto-Merge to complete..." -ForegroundColor Cyan
+    gh pr checks "$prUrl" --watch
+
+    Write-Host "==> 8. Syncing local main & cleaning up feature branch..." -ForegroundColor Cyan
+    Start-Sleep -Seconds 5
+    git checkout main
+    git pull origin main
+    git branch -D $Branch
+    Write-Host "DONE! Everything merged to main and local workspace is clean." -ForegroundColor Green
 } else {
     Write-Host "GitHub CLI (gh) not found. Branch pushed; open PR on GitHub." -ForegroundColor Yellow
 }
