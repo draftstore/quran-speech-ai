@@ -102,7 +102,7 @@ def main() -> None:
     torch.set_num_threads(4)
     model.eval()
 
-    surah_recs = [json.loads(l) for l in GROQ_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    surah_recs = [json.loads(line) for line in GROQ_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
     total_checked, total_upgraded = 0, 0
     all_rows = []
 

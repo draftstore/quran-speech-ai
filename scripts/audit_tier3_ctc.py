@@ -24,11 +24,11 @@ def main() -> None:
     ev = RecitationEvaluator()
     aligner = ArabicPronunciationAligner(lazy=True)
 
-    rows = [json.loads(l) for l in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(line) for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
     surah_map = {}
-    for l in GROQ_PATH.read_text(encoding="utf-8").splitlines():
-        if l.strip():
-            r = json.loads(l)
+    for line in GROQ_PATH.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
             surah_map[(r["qari"], int(r["surah"]))] = r
 
     failed_by_surah: dict[tuple[str, int], list[int]] = {}

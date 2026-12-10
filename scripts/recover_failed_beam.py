@@ -19,11 +19,11 @@ def main() -> None:
     repo = QuranRuleRepository()
     ev = RecitationEvaluator()
 
-    rows = [json.loads(l) for l in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(line) for line in HYBRID_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
     surah_map = {}
-    for l in GROQ_PATH.read_text(encoding="utf-8").splitlines():
-        if l.strip():
-            r = json.loads(l)
+    for line in GROQ_PATH.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
             surah_map[(r["qari"], int(r["surah"]))] = r
 
     # Identify only currently failing rows

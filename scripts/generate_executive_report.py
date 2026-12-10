@@ -12,7 +12,7 @@ REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 def main() -> None:
     ev = RecitationEvaluator()
-    rows = [json.loads(l) for l in CACHE_PATH.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(line) for line in CACHE_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     qari_stats = defaultdict(lambda: {"passed": 0, "total": 0})
     failure_reasons = Counter()
