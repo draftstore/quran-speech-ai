@@ -26,9 +26,33 @@ except Exception:
 import soundfile as sf
 
 MANIFEST_PATH = Path("configs/bengali_voice_bank.json")
-DEFAULT_HUMAN_DIR = Path("assets/human_voice_bn")
-TTS_CACHE_DIR = Path("audio_cache/bn_male")
-QARI_CACHE_DIR = Path("audio_cache/qari")
+
+
+def _resolve_writable_dir(primary: Path, fallback: Path) -> Path:
+    for candidate in (primary, fallback):
+        try:
+            candidate.mkdir(parents=True, exist_ok=True)
+            probe = candidate / ".write_probe"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink(missing_ok=True)
+            return candidate
+        except OSError:
+            continue
+    fallback.mkdir(parents=True, exist_ok=True)
+    return fallback
+
+
+DEFAULT_HUMAN_DIR = _resolve_writable_dir(
+    Path(os.getenv("HUMAN_VOICE_DIR", "assets/human_voice_bn")),
+    Path("/tmp/quranai_assets/human_voice_bn"),
+)
+
+_default_cache = Path("/tmp/quranai_audio_cache") if os.name != "nt" else Path("audio_cache")
+TTS_CACHE_DIR = Path(os.environ.get("TTS_CACHE_DIR") or _default_cache)
+_default_qari_cache = (
+    Path("/tmp/quranai_audio_cache/qari") if os.name != "nt" else Path("audio_cache/qari")
+)
+QARI_CACHE_DIR = Path(os.environ.get("QARI_CACHE_DIR") or _default_qari_cache)
 
 # Strict Male-Only Neural Bengali Voices
 PRIMARY_VOICE = "bn-BD-PradeepNeural"
@@ -296,8 +320,16 @@ class HybridVoiceEngine:
             with open(self.manifest_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
             self.clips = data.get("clips", {})
-            self.human_dir = Path(data.get("audio_dir", DEFAULT_HUMAN_DIR))
-        self.human_dir.mkdir(parents=True, exist_ok=True)
+            requested_dir = Path(data.get("audio_dir", DEFAULT_HUMAN_DIR))
+        requested_dir = (
+            Path(data.get("audio_dir", DEFAULT_HUMAN_DIR))
+            if "data" in locals()
+            else DEFAULT_HUMAN_DIR
+        )
+        self.human_dir = _resolve_writable_dir(
+            requested_dir,
+            Path("/tmp/quranai_assets/human_voice_bn"),
+        )
 
     def _find_human_clip(self, clip_id: str) -> Optional[Path]:
         candidates = []
@@ -541,7 +573,10 @@ def prefetch_texts(texts: Iterable[str]) -> None:
 
 def play_qari_ayah(ayah_num: int, qari_url: Optional[str] = None) -> Optional[Path]:
     """Plays local custom Hafiz audio if present, otherwise caches & plays Sheikh Husary MP3."""
-    custom_dir = Path("assets/qari_audio")
+    custom_dir = _resolve_writable_dir(
+        Path(os.getenv("QARI_CUSTOM_DIR", "assets/qari_audio")),
+        Path("/tmp/quranai_assets/qari_audio"),
+    )
     for ext in SUPPORTED_EXTS:
         custom_file = custom_dir / f"fatiha_ayah_{ayah_num}{ext}"
         if custom_file.exists() and custom_file.stat().st_size >= MIN_VALID_AUDIO_BYTES:
