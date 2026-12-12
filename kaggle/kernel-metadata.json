@@ -1,9 +1,9 @@
 {
-  "id": "msiam16/quranai-juz30-3tier-validation",
-  "title": "QuranAI Juz 30 3-Tier Investor Validation",
-  "code_file": "run_juz30_3tier_gpu.py",
+  "id": "msiam16/quranai-juz30-3tier-nb",
+  "title": "quranai-juz30-3tier-nb",
+  "code_file": "run_juz30_3tier_gpu.ipynb",
   "language": "python",
-  "kernel_type": "script",
+  "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": true,
   "enable_tpu": false,
