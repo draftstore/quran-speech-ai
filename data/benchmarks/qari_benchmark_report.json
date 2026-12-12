@@ -2,110 +2,127 @@
   "model_id": "TBOGamer22/wav2vec2-quran-phonetics",
   "device": "cpu",
   "surahs": [
-    105,
-    106,
-    107,
-    108,
-    109,
-    110,
-    111,
-    112,
-    113,
-    114
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
   ],
   "qari_reports": {
     "alafasy": {
-      "ayahs_processed": 48,
-      "total_words": 201,
-      "estimated_t_short_sec": 0.1552,
+      "ayahs_processed": 516,
+      "total_words": 2115,
+      "estimated_t_short_sec": 0.1538,
       "recitation_pace": "SLOW_TARTIL",
-      "session_score": 94.9,
+      "session_score": 92.4,
       "coaching_priority": [
         {
           "rule_id": "IQLAB",
-          "avg_score": 81.7,
+          "avg_score": 74.4,
+          "occurrences": 11
+        },
+        {
+          "rule_id": "IDGHAM_SHAFAWI",
+          "avg_score": 78.2,
           "occurrences": 2
         },
         {
-          "rule_id": "GHUNNAH_SHADDAH",
-          "avg_score": 91.6,
-          "occurrences": 19
-        },
-        {
-          "rule_id": "MADD_TABII",
-          "avg_score": 92.1,
-          "occurrences": 61
+          "rule_id": "IKHFA_SHAFAWI",
+          "avg_score": 80.3,
+          "occurrences": 6
         }
       ]
     },
     "dosari": {
-      "ayahs_processed": 48,
-      "total_words": 201,
-      "estimated_t_short_sec": 0.1162,
-      "recitation_pace": "MEDIUM_TADWIR",
-      "session_score": 93.7,
+      "ayahs_processed": 516,
+      "total_words": 2115,
+      "estimated_t_short_sec": 0.1446,
+      "recitation_pace": "SLOW_TARTIL",
+      "session_score": 92.2,
       "coaching_priority": [
         {
-          "rule_id": "MADD_MUTTASIL_MUNFASIL",
-          "avg_score": 75.7,
-          "occurrences": 12
-        },
-        {
-          "rule_id": "GHUNNAH_SHADDAH",
-          "avg_score": 81.7,
-          "occurrences": 19
-        },
-        {
           "rule_id": "IQLAB",
-          "avg_score": 92.5,
-          "occurrences": 2
+          "avg_score": 72.3,
+          "occurrences": 11
+        },
+        {
+          "rule_id": "IKHFA_SHAFAWI",
+          "avg_score": 81.0,
+          "occurrences": 6
+        },
+        {
+          "rule_id": "IDGHAM_GHUNNAH",
+          "avg_score": 84.3,
+          "occurrences": 35
         }
       ]
     },
     "husary": {
-      "ayahs_processed": 48,
-      "total_words": 201,
-      "estimated_t_short_sec": 0.2433,
+      "ayahs_processed": 516,
+      "total_words": 2115,
+      "estimated_t_short_sec": 0.2432,
       "recitation_pace": "SLOW_TARTIL",
-      "session_score": 95.5,
+      "session_score": 95.1,
       "coaching_priority": [
         {
-          "rule_id": "MADD_MUTTASIL_MUNFASIL",
-          "avg_score": 84.4,
-          "occurrences": 12
+          "rule_id": "IKHFA_SHAFAWI",
+          "avg_score": 67.4,
+          "occurrences": 6
         },
         {
-          "rule_id": "GHUNNAH_SHADDAH",
-          "avg_score": 91.7,
-          "occurrences": 19
+          "rule_id": "IDGHAM_SHAFAWI",
+          "avg_score": 77.3,
+          "occurrences": 2
         },
         {
-          "rule_id": "HARAKAAT_BASE",
-          "avg_score": 95.2,
-          "occurrences": 75
+          "rule_id": "IQLAB",
+          "avg_score": 83.0,
+          "occurrences": 11
         }
       ]
     },
     "sudais": {
-      "ayahs_processed": 48,
-      "total_words": 201,
-      "estimated_t_short_sec": 0.1637,
+      "ayahs_processed": 516,
+      "total_words": 2115,
+      "estimated_t_short_sec": 0.1532,
       "recitation_pace": "SLOW_TARTIL",
-      "session_score": 93.9,
+      "session_score": 92.3,
       "coaching_priority": [
         {
-          "rule_id": "GHUNNAH_SHADDAH",
-          "avg_score": 82.0,
-          "occurrences": 19
-        },
-        {
-          "rule_id": "IKHFA",
-          "avg_score": 90.7,
-          "occurrences": 8
+          "rule_id": "IKHFA_SHAFAWI",
+          "avg_score": 71.3,
+          "occurrences": 6
         },
         {
           "rule_id": "IQLAB",
-          "avg_score": 92.5,
+          "avg_score": 78.8,
+          "occurrences": 11
+        },
+        {
+          "rule_id": "IDGHAM_SHAFAWI",
+          "avg_score": 78.8,
           "occurrences": 2
         }
       ]
@@ -114,58 +131,76 @@
   "negative_control_wrong_ayah_score": 11.4,
   "empirical_rule_ratios": {
     "GHUNNAH_SHADDAH": {
-      "count": 76,
-      "mean_ratio": 1.373,
-      "min_ratio": 0.122,
-      "max_ratio": 5.164
+      "count": 740,
+      "mean_ratio": 1.197,
+      "min_ratio": 0.082,
+      "max_ratio": 4.149
     },
     "HARAKAAT_BASE": {
-      "count": 300,
-      "mean_ratio": 1.005,
+      "count": 2640,
+      "mean_ratio": 0.912,
       "min_ratio": 0.082,
-      "max_ratio": 3.11
+      "max_ratio": 5.878
     },
     "IDGHAM_GHUNNAH": {
-      "count": 8,
-      "mean_ratio": 1.125,
-      "min_ratio": 0.408,
-      "max_ratio": 1.581
+      "count": 140,
+      "mean_ratio": 1.351,
+      "min_ratio": 0.082,
+      "max_ratio": 4.149
     },
     "IDGHAM_NO_GHUNNAH": {
+      "count": 80,
+      "mean_ratio": 0.876,
+      "min_ratio": 0.131,
+      "max_ratio": 1.632
+    },
+    "IDGHAM_SHAFAWI": {
       "count": 8,
-      "mean_ratio": 0.921,
-      "min_ratio": 0.574,
-      "max_ratio": 1.388
+      "mean_ratio": 0.985,
+      "min_ratio": 0.522,
+      "max_ratio": 1.729
     },
     "IKHFA": {
-      "count": 32,
-      "mean_ratio": 3.747,
-      "min_ratio": 2.466,
-      "max_ratio": 5.164
+      "count": 360,
+      "mean_ratio": 2.897,
+      "min_ratio": 0.082,
+      "max_ratio": 4.149
+    },
+    "IKHFA_SHAFAWI": {
+      "count": 24,
+      "mean_ratio": 0.853,
+      "min_ratio": 0.082,
+      "max_ratio": 1.729
     },
     "IQLAB": {
-      "count": 8,
-      "mean_ratio": 0.666,
-      "min_ratio": 0.452,
-      "max_ratio": 0.922
+      "count": 44,
+      "mean_ratio": 2.378,
+      "min_ratio": 0.082,
+      "max_ratio": 4.149
+    },
+    "MADD_LAZIM_ARID": {
+      "count": 20,
+      "mean_ratio": 4.875,
+      "min_ratio": 0.781,
+      "max_ratio": 5.878
     },
     "MADD_MUTTASIL_MUNFASIL": {
-      "count": 48,
-      "mean_ratio": 4.0,
+      "count": 324,
+      "mean_ratio": 3.499,
       "min_ratio": 0.082,
-      "max_ratio": 7.315
+      "max_ratio": 5.878
     },
     "MADD_TABII": {
-      "count": 244,
-      "mean_ratio": 2.808,
+      "count": 3504,
+      "mean_ratio": 2.273,
       "min_ratio": 0.082,
-      "max_ratio": 7.315
+      "max_ratio": 5.878
     },
     "QALQALAH": {
-      "count": 76,
-      "mean_ratio": 0.994,
-      "min_ratio": 0.429,
-      "max_ratio": 1.68
+      "count": 504,
+      "mean_ratio": 0.875,
+      "min_ratio": 0.131,
+      "max_ratio": 1.729
     }
   }
 }
