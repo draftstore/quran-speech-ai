@@ -454,11 +454,6 @@ async def evaluate_recitation(
         raise HTTPException(status_code=400, detail="Audio clip is too short (< 0.25s).")
 
     denoise_res = adaptive_denoise_audio(audio_16k, sr=TARGET_SR, use_vad=True)
-    if denoise_res.too_noisy:
-        raise HTTPException(
-            status_code=422,
-            detail="Background noise is too high (SNR < 6 dB). Please move closer to the mic and recite again.",
-        )
     audio_16k = denoise_res.waveform
     duration_sec = round(float(len(audio_16k)) / TARGET_SR, 3)
     if duration_sec < 0.25:
