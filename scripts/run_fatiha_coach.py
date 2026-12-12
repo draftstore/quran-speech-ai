@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import replace as dc_replace
 import inspect
 import json
-import os
 import sys
 import time
 import wave
@@ -31,7 +30,10 @@ except Exception:
 
 DATA_DIR = ROOT / "data"
 CONFIGS_DIR = ROOT / "configs"
-RECORDINGS_DIR = ROOT / "recordings"
+import os
+
+_default_rec = Path("/tmp/quranai_recordings") if os.name != "nt" else Path("recordings")
+RECORDINGS_DIR = Path(os.environ.get("RECORDINGS_DIR") or _default_rec)
 MODELS_DIR = ROOT / "models"
 
 RULES_FILE = CONFIGS_DIR / "surah_fatiha_rules.json"

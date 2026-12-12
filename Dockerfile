@@ -21,7 +21,9 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY --chown=quranai:quranai api ./api
 COPY --chown=quranai:quranai src ./src
+COPY --chown=quranai:quranai scripts ./scripts
 COPY --chown=quranai:quranai data ./data
+COPY --chown=quranai:quranai configs ./configs
 
 USER quranai
 EXPOSE 8000
