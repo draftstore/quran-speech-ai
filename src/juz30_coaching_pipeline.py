@@ -45,13 +45,13 @@ class Juz30CoachingPipeline:
     def _load_grammar_index(self) -> None:
         if not self.grammar_map_path.exists():
             raise FileNotFoundError(f"Grammar map not found: {self.grammar_map_path}")
-        payload = json.loads(self.grammar_map_path.read_text(encoding="utf-8"))
+        payload = json.loads(self.grammar_map_path.read_text(encoding="utf-8-sig"))
         for rule in payload.get("rules", []):
             key = (int(rule["surah"]), int(rule["ayah"]), int(rule["word_index"]))
             self._rule_index[key].append(rule)
 
     def _load_calibration(self, path: Path) -> None:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
         raw_overrides = data.get("rule_ratio_overrides", {})
         for rule_id, bounds in raw_overrides.items():
             if isinstance(bounds, list) and len(bounds) == 2:
