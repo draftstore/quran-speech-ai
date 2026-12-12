@@ -1,6 +1,6 @@
 # Core Data & DSP
 numpy>=2.0.0
-scipy>=1.14.0
+scipy>=1.17.1
 pandas>=2.2.0
 pyarrow>=18.0.0
 soundfile>=0.12.1
