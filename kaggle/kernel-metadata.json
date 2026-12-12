@@ -1,0 +1,16 @@
+{
+  "id": "msiam16/quranai-juz30-3tier-validation",
+  "title": "QuranAI Juz 30 3-Tier Investor Validation",
+  "code_file": "run_juz30_3tier_gpu.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "msiam16/juz30-qaris-audio"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
