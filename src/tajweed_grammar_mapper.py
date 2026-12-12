@@ -43,21 +43,35 @@ class TajweedSegmentRule:
 
 
 def parse_uthmani_verses(uthmani_path: Path, juz30_only: bool = True) -> dict[tuple[int, int], str]:
+    """Parse Tanzil quran-uthmani.txt (surah|ayah|text) and strip prepended Bismillah on Ayah 1."""
     verses: dict[tuple[int, int], str] = {}
-    for raw_line in uthmani_path.read_text(encoding="utf-8").splitlines():
-        stripped = raw_line.strip()
-        if not stripped or stripped.startswith("#"):
+    bismillah_prefix: str | None = None
+
+    for raw_line in uthmani_path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "|" not in line:
             continue
-        parts = raw_line.split("|", 2)
+        parts = line.split("|", 2)
         if len(parts) != 3:
             continue
-        s_str, a_str, text = parts[0].strip(), parts[1].strip(), parts[2].strip()
-        if not (s_str.isdigit() and a_str.isdigit()):
-            continue
-        surah, ayah = int(s_str), int(a_str)
+        surah, ayah, verse_text = int(parts[0]), int(parts[1]), parts[2].strip()
+
+        if surah == 1 and ayah == 1:
+            bismillah_prefix = verse_text
+
         if juz30_only and not (78 <= surah <= 114):
             continue
-        verses[(surah, ayah)] = text
+
+        if (
+            surah not in (1, 9)
+            and ayah == 1
+            and bismillah_prefix
+            and verse_text.startswith(bismillah_prefix)
+        ):
+            verse_text = verse_text[len(bismillah_prefix) :].strip()
+
+        verses[(surah, ayah)] = verse_text
+
     return verses
 
 
