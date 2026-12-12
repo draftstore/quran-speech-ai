@@ -1,91 +1,97 @@
-# QuranAI
+# QuranAI — Commercial-Grade Quranic Speech AI & Tajweed Coaching Engine
 
 [![QuranAI CI](https://github.com/draftstore/quran-speech-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/draftstore/quran-speech-ai/actions/workflows/ci.yml)
-[![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Code Style: Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+![Python](https://img.shields.io/badge/python-3.13-blue.svg)
+![Tests](https://img.shields.io/badge/pytest-54%20passed-brightgreen.svg)
+![Code Style](https://img.shields.io/badge/code%20style-ruff-261230.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-An end-to-end, production-grade machine learning data engineering and audio processing pipeline for large-scale Quranic speech and recitation datasets (**326,333 raw audio files** → **326,226 verified ML-usable files / 1,845.47 hours** across 9 sources).
+**QuranAI** is an end-to-end, production-grade **Arabic Speech Recognition, CTC Forced Alignment, and Real-Time Tajweed Verification Engine** built for large-scale Quranic recitation coaching. Engineered to commercial reliability standards, it combines a **1,845.47-hour verified audio data pipeline** with a **deterministic, 12-rule Tajweed acoustic evaluation engine** covering the entirety of **Juz 30 (Surahs 78–114)**.
 
 ---
 
-## Architecture & Pipeline
+## Executive Highlights
+
+- **Massive Verified Speech Corpus (Phase 1 Complete):** Audited **326,333 raw Quranic audio files** across 9 sources into **326,226 ML-usable recordings (1,845.47 hours)** with **99.97% yield** and zero mutation of raw archives.
+- **Production Audio Preflight Engine (`src/audio_preflight.py`):** Automated container header validation, two-tier `libsndfile` → `FFmpeg` 16 kHz mono WAV fallback, NaN/Inf detection, minimum duration, RMS silence, and digital clipping sanity checks — guaranteeing **zero crashes** on corrupted or malformed audio.
+- **12-Rule Tajweed & Phoneme Alignment Engine:** Uthmani G2P mapping + `Wav2Vec2` CTC forced alignment (`src/ctc_forced_aligner.py`) + dynamic recitation-speed normalization (`t_short`) + acoustic mismatch gating (`makhraj_status`) calibrated across 4 world-renowned Qaris (`v1.2.0`).
+- **Strict CI/CD & Quality Gates:** Automated GitHub Actions (`ci.yml`, `release.yml`) enforcing `ruff` linting/formatting, **54 deterministic `pytest` unit & integration tests**, and Docker container builds on every push and pull request.
+
+---
+
+## System Architecture
 
 ```mermaid
 flowchart LR
-    A[Raw ZIP Archives<br/>326,333 Audio Files] --> B[ZIP & Structure Validation]
-    B --> C[SoundFile Integrity Scan]
-    C -->|209,184 PASS| D[Verified Audio Pool]
-    C -->|98,208 WARNING<br/>18,941 DECODE_ERROR| E[FFmpeg 16kHz Mono<br/>Revalidation Pipeline]
-    E -->|Header/Tag Corrupt| F[Binary ID3v2/ID3v1<br/>Metadata Stripper]
-    F --> E
-    E -->|117,042 Recovered<br/>99.91% Recovery| D
-    E -->|107 Corrupt Streams| Q[Logical Quarantine<br/>quarantined_audio.csv]
-    D --> H[Master ML Manifest<br/>326,226 Usable / 1,845.47 hrs]
+    subgraph P1["Phase 1: Data Engineering (326,333 Files / 1,845.47 hrs)"]
+        A[Raw Audio Archives<br/>326,333 Files] --> B[SoundFile Scan &<br/>ID3v2/v1 Binary Stripper]
+        B --> C[FFmpeg 16kHz Mono<br/>Revalidation 99.91%]
+        C --> D[Master ML Manifest<br/>326,226 Usable / 107 Quarantined]
+    end
+
+    subgraph P2["Phase 2: Production Tajweed Speech AI Engine"]
+        E[Recitation Audio Input] --> F[Audio Preflight Engine<br/>Header + FFmpeg + RMS/Clip]
+        F --> G[Wav2Vec2 Acoustic Model<br/>CTC Forced Alignment]
+        G --> H[Dynamic Ratio Evaluator<br/>12 Tajweed Rules + t_short]
+        H --> I[Acoustic Mismatch Gate<br/>& Makhraj Verification]
+        I --> J[FastAPI Inference Server<br/>Structured Coaching JSON]
+    end
+
+    D --> G
 ```
 
 ---
 
-## Key Engineering Highlights
+## Juz 30 Benchmark Telemetry (Surahs 78–104)
 
-- **Zero-Modification Read-Only Processing:** Streams and validates audio directly from nested ZIP archives without mutating raw source datasets (Bronze layer immutability).
-- **Binary-Level MP3 Recovery:** Custom ID3v2/ID3v1 tag parser (`remove_id3_metadata`) strips malformed metadata headers to rescue **4,572 MP3 files** rejected by standard decoders.
-- **Thermal-Safe Low-Resource Scheduler (v2):** Orchestrator-worker architecture with CLI/YAML configuration, fault-tolerant checkpointing (every 10 files), automatic resume, Windows `BELOW_NORMAL_PRIORITY_CLASS` execution, and configurable cooling intervals.
-- **Logical Quarantine & Master Manifest:** Separates 107 confirmed corrupt streams (`DECODE_FAILED`) via manifest-level quarantine (`ml_usable = False`) rather than mutating immutable raw archives.
-- **Automated CI/CD & Testing:** Enforces code quality (`ruff`) and unit tests (`pytest`) on every push and pull request via GitHub Actions.
+Evaluated across **516 ayahs / 2,115 words per Qari** (2,064 audio files total) with zero decoding crashes via `src/audio_preflight.py`:
 
----
+| Evaluation Tier       | Reciter / Control                           | Ayahs | Words | Recitation Pace (`t_short`) | Overall Score |
+| :-------------------- | :------------------------------------------ | :---: | :---: | :-------------------------: | :-----------: |
+| **Professional Qari** | **Al-Husary**                               |  516  | 2,115 |   `0.2432s` (SLOW_TARTIL)   |   **95.1%**   |
+| **Professional Qari** | **Al-Afasy**                                |  516  | 2,115 |   `0.1538s` (SLOW_TARTIL)   |   **92.4%**   |
+| **Professional Qari** | **As-Sudais**                               |  516  | 2,115 |   `0.1532s` (SLOW_TARTIL)   |   **92.3%**   |
+| **Professional Qari** | **Al-Dosari**                               |  516  | 2,115 |   `0.1446s` (SLOW_TARTIL)   |   **92.2%**   |
+| **Negative Control**  | Wrong Verse (`112:1` audio vs `113:1` text) |   1   |   —   |   Acoustic Mismatch Gate    |   **11.4%**   |
 
-## Data Validation Results (Phase 1 Complete)
+### Supported & Calibrated Tajweed Rules (`v1.2.0`)
 
-### Stage 1: Initial Integrity Scan (`soundfile`)
-
-| Status                                    |       Files |       Share |
-| :---------------------------------------- | ----------: | ----------: |
-| `PASS`                                    |     209,184 |      64.10% |
-| `WARNING` (Header frame mismatch)         |      98,208 |      30.09% |
-| `DECODE_ERROR` (MP3 format/header issues) |      18,941 |       5.80% |
-| **Total Audio Files Scanned**             | **326,333** | **100.00%** |
-
-### Stage 2: FFmpeg + ID3 Recovery Revalidation (Completed — 100.00%)
-
-| Metric                                    |                Count | Notes                                                            |
-| :---------------------------------------- | -------------------: | :--------------------------------------------------------------- |
-| Target Files (`WARNING` + `DECODE_ERROR`) |              117,149 | Queued for 16 kHz mono PCM decode                                |
-| Processed                                 |   117,149 (**100%**) | Completed via v2 batch scheduler + transient lock retry          |
-| Successfully Decoded                      | 117,042 (**99.91%**) | 112,470 via FFmpeg + 4,572 via ID3 stripping                     |
-| Quarantined (`DECODE_FAILED`)             |          107 (0.09%) | Confirmed codec/stream corruption (0 transient permission locks) |
-
-### Stage 3: Final Master ML Manifest
-
-| Disposition       |       Files |       Share | Total Audio Duration |
-| :---------------- | ----------: | ----------: | -------------------: |
-| **`USABLE`**      |     326,226 |      99.97% |       1,845.47 hours |
-| **`QUARANTINED`** |         107 |       0.03% |                  N/A |
-| **Total Corpus**  | **326,333** | **100.00%** |   **1,845.47 hours** |
-
-Detailed dataset breakdowns and audit metrics are documented in [`docs/DATA_CARD.md`](docs/DATA_CARD.md) and [`reports/manifest_summary.json`](reports/manifest_summary.json).
+`HARAKAAT_BASE` · `MADD_TABII` · `MADD_MUTTASIL_MUNFASIL` · `MADD_LAZIM_ARID` · `GHUNNAH_SHADDAH` · `IDGHAM_GHUNNAH` · `IDGHAM_NO_GHUNNAH` · `IDGHAM_SHAFAWI` · `IKHFA` · `IKHFA_SHAFAWI` · `IQLAB` · `QALQALAH`
 
 ---
 
-## Project Structure
+## Phase 1: Large-Scale Data Validation Summary
+
+| Stage / Disposition                     |    Files    |   Share    | Total Audio Duration / Notes                              |
+| :-------------------------------------- | :---------: | :--------: | :-------------------------------------------------------- |
+| **Initial Scan — PASS**                 |   209,184   |   64.10%   | Clean `soundfile` decode                                  |
+| **Revalidated — FFmpeg + ID3 Recovery** |   117,042   |   35.87%   | 112,470 via FFmpeg + 4,572 via custom binary ID3 stripper |
+| **Quarantined (`DECODE_FAILED`)**       |     107     |   0.03%    | Logical manifest quarantine (zero raw archive mutation)   |
+| **Final Verified ML-Usable Corpus**     | **326,226** | **99.97%** | **1,845.47 hours** (see `docs/DATA_CARD.md`)              |
+
+---
+
+## Repository Structure
 
 ```text
 QuranAI/
-├── .github/workflows/   # GitHub Actions CI pipeline (ruff + pytest)
-├── configs/             # Centralized YAML pipeline configuration
-├── docs/                # Data Card and technical documentation
-├── models/              # Trained model artifacts (gitignored)
-├── notebooks/           # Exploratory data analysis & experiments
-├── reports/             # Validation summaries (large CSVs gitignored)
-├── scripts/             # Integrity checks, FFmpeg recovery, scheduler & manifest builder
-├── src/                 # Core reusable Python package modules
-├── tests/               # Pytest unit test suite
-├── .env.example         # Local environment path template
-├── .pre-commit-config.yaml
-├── pyproject.toml       # Project metadata, Ruff & Pytest config
-├── requirements.txt     # Production dependencies
-└── requirements-dev.txt # Development & CI dependencies
+├── .github/workflows/       # CI/CD pipelines (ci.yml, release.yml)
+├── configs/                 # Centralized YAML pipeline configuration
+├── data/
+│   ├── benchmarks/          # Auditable JSON benchmark reports
+│   └── calibration/         # 12-rule empirical calibration (hujur_calibration.json)
+├── docs/                    # Data Card & technical architecture docs
+├── scripts/                 # Benchmarks, quality gate, manifest & recovery scripts
+├── src/
+│   ├── api_server.py        # Production FastAPI inference server
+│   ├── audio_preflight.py   # Header, FFmpeg fallback, RMS & clipping validator
+│   ├── ctc_forced_aligner.py# Wav2Vec2 CTC Viterbi forced aligner
+│   ├── dynamic_ratio_evaluator.py # Speed-normalized Tajweed duration scorer
+│   ├── juz30_coaching_pipeline.py # End-to-end Juz 30 evaluation pipeline
+│   └── tajweed_grammar_mapper.py  # Uthmani text to 12-rule Tajweed mapper
+├── tests/                   # 54 deterministic pytest unit & integration tests
+├── pyproject.toml           # Ruff, Pytest & package metadata
+└── requirements.txt         # Production dependencies
 ```
 
 ---
@@ -94,61 +100,58 @@ QuranAI/
 
 ### Prerequisites
 
-- Python 3.11+ (tested on Python 3.13)
-- [FFmpeg & FFprobe](https://ffmpeg.org/) installed and available on system `PATH`
+- **Python 3.11+** (tested on Python 3.13)
+- **FFmpeg & FFprobe** installed and available on system `PATH`
 
 ### Installation
 
 ```bash
-git clone [https://github.com/draftstore/quran-speech-ai.git](https://github.com/draftstore/quran-speech-ai.git)
+git clone https://github.com/draftstore/quran-speech-ai.git
 cd quran-speech-ai
 
 python -m venv venv
 # Windows (PowerShell):
 .\venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source venv/bin/activate
 
 pip install -r requirements.txt
 pip install -r requirements-dev.txt
 ```
 
-### Environment Configuration
+### Run Quality Gate (Lint + 54 Unit Tests)
 
-Copy `.env.example` to `.env` and set your local dataset directory:
+```powershell
+# Windows PowerShell
+.\scripts\run_quality_gate.ps1
 
-```bash
-cp .env.example .env
+# Cross-platform
+ruff check src/ scripts/ tests/
+pytest -v
 ```
 
-### Run Verification, Manifest Builder & Tests
+### Run Juz 30 Qari Benchmark
 
 ```bash
-# Check Python environment, libraries, and storage
-python scripts/environment_check.py
+python -m scripts.benchmark_juz30_qaris --surahs 105 106 107 108 109 110 111 112 113 114
+```
 
-# Preview batch scheduler plan without running sessions
-python scripts/auto_batch_scheduler.py --batch-size 5000 --cooling 300 --dry-run
+### Start FastAPI Inference Server
 
-# Build unified master ML manifest & quarantine list
-python scripts/build_master_manifest.py
-
-# Run unit tests and linter
-pytest -v
-ruff check scripts/ tests/
+```bash
+uvicorn src.api_server:app --host 0.0.0.0 --port 8000
 ```
 
 ---
 
 ## Roadmap
 
-- [x] **Phase 1A:** Environment validation, ZIP integrity check, and full 326k audio scan
-- [x] **Phase 1B:** FFmpeg pilot test, ID3v2/ID3v1 recovery logic, and low-resource batch scheduler
-- [x] **Phase 1C:** Repository standardization, unit testing, and GitHub Actions CI
-- [x] **Phase 1D:** Complete all 117,149 audio revalidations, retry transient locks, and build Master ML Manifest (`v0.2.0`)
-- [ ] **Phase 2:** Audio extraction & 16 kHz mono WAV standardization + Parquet manifest / DVC versioning
-- [ ] **Phase 3:** Acoustic modeling / ASR fine-tuning with experiment tracking (MLflow)
+- [x] **Phase 1:** Full 326,333-file audio audit, binary ID3v2/v1 recovery, FFmpeg 16 kHz revalidation, and Master ML Manifest (`1,845.47 hours`).
+- [x] **Phase 2:** Production Audio Preflight Engine, Uthmani 12-Rule Tajweed Mapper, Wav2Vec2 CTC Forced Aligner, FastAPI server, and Juz 30 4-Qari Benchmark.
+- [ ] **Phase 3:** 3-Tier Investor Validation (Qari 95–99% / Learner 55–75% / Negative Control <35%) & GPU-accelerated full 30-Juz fine-tuning.
 
 ---
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
