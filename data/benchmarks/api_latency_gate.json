@@ -1,0 +1,30 @@
+{
+  "generated_at_utc": "2026-12-12 19:57 UTC",
+  "iterations": 30,
+  "sample_audio_sec": 2.0,
+  "gates": {
+    "audio_preflight_16k_mono": {
+      "sla_p95_ms": 100.0,
+      "metrics": {
+        "min_ms": 2.075,
+        "avg_ms": 2.883,
+        "p50_ms": 2.754,
+        "p95_ms": 3.711,
+        "p99_ms": 3.977
+      },
+      "passed": true
+    },
+    "api_health_endpoint": {
+      "sla_p95_ms": 15.0,
+      "metrics": {
+        "min_ms": 0.03,
+        "avg_ms": 0.045,
+        "p50_ms": 0.045,
+        "p95_ms": 0.061,
+        "p99_ms": 0.062
+      },
+      "passed": true
+    }
+  },
+  "all_gates_passed": true
+}
