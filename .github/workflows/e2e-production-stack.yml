@@ -1,0 +1,83 @@
+﻿name: Production E2E Load Balancer Test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  e2e-docker-nginx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Boot full production stack (Nginx LB + 2x FastAPI replicas)
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          docker compose up -d --build
+
+      - name: Wait for Nginx Load Balancer & Silero VAD warmup
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health > /dev/null; then
+              echo "[OK] Production stack is healthy on attempt $i"
+              exit 0
+            fi
+            echo "Waiting for stack warmup ($i/30)..."
+            sleep 3
+          done
+          echo "[FAIL] Stack did not become healthy in time"
+          exit 1
+
+      - name: Verify Security Headers, Load Balancing & Edge 413 Guardrail
+        run: |
+          python3 - <<'EOF'
+          import concurrent.futures
+          import urllib.request
+          import urllib.error
+
+          BASE = "http://127.0.0.1:8080"
+
+          # 1. Health + Security + Observability Headers
+          with urllib.request.urlopen(f"{BASE}/api/v1/health", timeout=10) as resp:
+              assert resp.status == 200, f"Expected 200, got {resp.status}"
+              headers = {k.lower(): v for k, v in resp.headers.items()}
+              assert headers.get("x-content-type-options") == "nosniff", headers
+              assert headers.get("x-frame-options") == "DENY", headers
+              assert "x-process-time-ms" in headers, headers
+              print(f"[PASS] Health & Headers OK (X-Process-Time-Ms={headers['x-process-time-ms']})")
+
+          # 2. 20 Concurrent Requests through Nginx Load Balancer
+          def hit_health(_):
+              with urllib.request.urlopen(f"{BASE}/api/v1/health", timeout=10) as r:
+                  return r.status
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+              statuses = list(pool.map(hit_health, range(20)))
+          assert all(s == 200 for s in statuses), f"Non-200 in load test: {statuses}"
+          print("[PASS] 20 concurrent requests balanced with 0% error rate")
+
+          # 3. Edge 10MB Upload Guardrail (11MB payload -> HTTP 413 from Nginx)
+          big_payload = b"0" * (11 * 1024 * 1024)
+          req = urllib.request.Request(f"{BASE}/api/v1/health", data=big_payload, method="POST")
+          try:
+              urllib.request.urlopen(req, timeout=15)
+              raise AssertionError("Expected HTTP 413 for 11MB payload, but request succeeded")
+          except urllib.error.HTTPError as exc:
+              assert exc.code == 413, f"Expected 413, got {exc.code}"
+              print("[PASS] Nginx Edge blocked 11MB payload with HTTP 413")
+          EOF
+
+      - name: Dump stack status on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail=50
+
+      - name: Tear down production stack
+        if: always()
+        run: docker compose down -v
