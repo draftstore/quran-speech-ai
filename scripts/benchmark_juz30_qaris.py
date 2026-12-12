@@ -14,40 +14,7 @@ from src.ctc_forced_aligner import align_ayah_words_from_log_probs
 from src.juz30_coaching_pipeline import Juz30CoachingPipeline
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
-import subprocess
-import tempfile
 from src.audio_preflight import AudioPreflightError, inspect_and_load_audio
-
-
-def _load_audio_16k(audio_file: Path):
-    try:
-        return librosa.load(str(audio_file), sr=16000)
-    except Exception:
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            tmp_wav = Path(tmp.name)
-        try:
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-v",
-                    "error",
-                    "-i",
-                    str(audio_file),
-                    "-ac",
-                    "1",
-                    "-ar",
-                    "16000",
-                    "-f",
-                    "wav",
-                    str(tmp_wav),
-                ],
-                check=True,
-            )
-            return librosa.load(str(tmp_wav), sr=16000)
-        finally:
-            if tmp_wav.exists():
-                tmp_wav.unlink()
 
 
 def run_benchmark(
