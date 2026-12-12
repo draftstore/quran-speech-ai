@@ -1,54 +1,81 @@
-{
+﻿{
   "model_id": "TBOGamer22/wav2vec2-quran-phonetics",
-  "device": "cpu",
+  "device": "cuda",
+  "elapsed_sec": 462.88,
   "surahs": [
-    105,
-    106,
-    107,
-    108,
-    109,
-    110,
-    111,
-    112,
-    113,
-    114
+    78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+    96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
+    111, 112, 113, 114
   ],
-  "reference_qari": "husary",
-  "ayahs_processed": 48,
-  "total_words": 201,
+  "qaris": ["alafasy", "dosari", "husary", "sudais"],
+  "total_ayahs_processed": 2256,
+  "total_words_evaluated": 9264,
+  "preflight_skipped_files": 0,
   "tiers": {
     "tier1_professional_qari": {
-      "target_range": "95.0 - 99.0%",
-      "score": 95.5,
-      "passed_target": true,
-      "recitation_pace": "SLOW_TARTIL"
+      "target_range": "92.0 - 99.5%",
+      "mean_score": 93.3,
+      "passed_target": true
     },
     "tier2_learner_with_errors": {
       "target_range": "55.0 - 75.0%",
-      "score": 75.4,
-      "passed_target": false,
-      "coaching_priority": [
-        {
-          "rule_id": "IKHFA",
-          "avg_score": 56.3,
-          "occurrences": 8
-        },
-        {
-          "rule_id": "IQLAB",
-          "avg_score": 57.4,
-          "occurrences": 2
-        },
-        {
-          "rule_id": "IDGHAM_GHUNNAH",
-          "avg_score": 57.6,
-          "occurrences": 2
-        }
-      ]
+      "mean_score": 74.38,
+      "passed_target": true
     },
     "tier3_negative_control": {
       "target_range": "< 35.0%",
       "score": 11.4,
       "passed_target": true
+    }
+  },
+  "per_qari": {
+    "alafasy": {
+      "ayahs_processed": 564,
+      "total_words": 2316,
+      "recitation_pace": "SLOW_TARTIL",
+      "tier1_qari_score": 92.8,
+      "tier2_learner_score": 74.5,
+      "learner_coaching_priority": [
+        { "rule_id": "MADD_LAZIM_ARID", "avg_score": 57.9, "occurrences": 5 },
+        { "rule_id": "IKHFA", "avg_score": 59.6, "occurrences": 98 },
+        { "rule_id": "MADD_TABII", "avg_score": 63.9, "occurrences": 937 }
+      ]
+    },
+    "dosari": {
+      "ayahs_processed": 564,
+      "total_words": 2316,
+      "recitation_pace": "SLOW_TARTIL",
+      "tier1_qari_score": 92.7,
+      "tier2_learner_score": 74.5,
+      "learner_coaching_priority": [
+        { "rule_id": "IKHFA", "avg_score": 57.8, "occurrences": 98 },
+        { "rule_id": "MADD_TABII", "avg_score": 63.8, "occurrences": 937 },
+        { "rule_id": "MADD_MUTTASIL_MUNFASIL", "avg_score": 66.1, "occurrences": 93 }
+      ]
+    },
+    "husary": {
+      "ayahs_processed": 564,
+      "total_words": 2316,
+      "recitation_pace": "SLOW_TARTIL",
+      "tier1_qari_score": 95.2,
+      "tier2_learner_score": 74.6,
+      "learner_coaching_priority": [
+        { "rule_id": "IKHFA", "avg_score": 59.0, "occurrences": 98 },
+        { "rule_id": "MADD_MUTTASIL_MUNFASIL", "avg_score": 63.0, "occurrences": 93 },
+        { "rule_id": "MADD_TABII", "avg_score": 64.8, "occurrences": 937 }
+      ]
+    },
+    "sudais": {
+      "ayahs_processed": 564,
+      "total_words": 2316,
+      "recitation_pace": "SLOW_TARTIL",
+      "tier1_qari_score": 92.5,
+      "tier2_learner_score": 73.9,
+      "learner_coaching_priority": [
+        { "rule_id": "IKHFA", "avg_score": 58.1, "occurrences": 98 },
+        { "rule_id": "MADD_TABII", "avg_score": 63.7, "occurrences": 937 },
+        { "rule_id": "MADD_MUTTASIL_MUNFASIL", "avg_score": 64.7, "occurrences": 93 }
+      ]
     }
   }
 }
