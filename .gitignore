@@ -59,3 +59,4 @@ reports/
 *.wav
 data/raw/
 data/processed/
+data/reference/

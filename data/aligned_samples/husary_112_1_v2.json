@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.1.0",
+  "audio_id": "112001",
+  "surah": 112,
+  "ayah": 1,
+  "short_vowel_durations_sec": [
+    0.1402,
+    0.2202,
+    0.2802
+  ],
+  "aligned_words": [
+    {
+      "surah": 112,
+      "ayah": 1,
+      "word_index": 1,
+      "observed_duration_sec": 4.0734,
+      "makhraj_confidence": 0.9087
+    }
+  ],
+  "model_id": "TBOGamer22/wav2vec2-quran-phonetics",
+  "device": "cpu",
+  "word_phonemes": [
+    "qullmūmūmūaḥad"
+  ],
+  "long_vowel_durations_sec": [
+    0.5806,
+    1.2,
+    0.3203
+  ]
+}
