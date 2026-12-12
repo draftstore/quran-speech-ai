@@ -110,8 +110,9 @@ def run_three_tier_validation(
         learner_words = simulate_learner_errors(
             all_words,
             word_rules=flat_word_rules,
-            madd_compression_factor=0.35,
+            madd_compression_factor=0.15,
             makhraj_error_stride=6,
+            makhraj_error_confidence=0.15,
         )
         learner_report = pipeline.evaluate_aligned_recitation(
             aligned_words=learner_words,
