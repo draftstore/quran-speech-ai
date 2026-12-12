@@ -1,30 +1,37 @@
-services:
-  quranai-ml:
+﻿services:
+  quranai-api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: quranai-ml-engine
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    environment:
-      QURANAI_ENV: ${QURANAI_ENV:-staging}
-      QURANAI_VERSION: ${QURANAI_VERSION:-1.0.0}
-      QURANAI_RELEASE_TAG: ${QURANAI_RELEASE_TAG:-v1.0.0}
-      QURANAI_API_KEY: ${QURANAI_API_KEY:-}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000}
-      ENABLE_SCHEDULER: "true"
-      SCHEDULER_INTERVAL_SEC: "30.0"
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-    volumes:
-      - quranai_cache:/app/data/audio_cache
+    env_file:
+      - .env
+    expose:
+      - "8000"
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+    networks:
+      - quranai_internal
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).read()"]
-      interval: 20s
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 25s
+      start_period: 20s
 
-volumes:
-  quranai_cache:
+  nginx-lb:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - quranai-api
+    restart: unless-stopped
+    networks:
+      - quranai_internal
+
+networks:
+  quranai_internal:
+    driver: bridge
