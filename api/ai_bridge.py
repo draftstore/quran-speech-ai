@@ -10,6 +10,12 @@ Endpoints:
 
 from __future__ import annotations
 
+import json as _json
+import logging as _logging
+import time as _time
+from contextlib import asynccontextmanager as _asynccontextmanager
+from fastapi import Request as _Request
+
 import os
 import subprocess
 import tempfile
@@ -511,3 +517,54 @@ def coach_chat(payload: CoachChatRequest) -> Dict[str, Any]:
         user_text_bn=payload.user_text_bn,
         session_context=payload.session_context,
     )
+
+
+# --- Production Observability & Startup Warmup (MLOps #4 & #5) ---
+
+_obs_logger = _logging.getLogger("quranai.observability")
+
+
+@_asynccontextmanager
+async def _quranai_lifespan(_app: FastAPI):
+    try:
+        from src.audio_denoiser import _get_silero_vad_model
+
+        _get_silero_vad_model()
+        _obs_logger.info(
+            _json.dumps({"event": "startup_warmup", "component": "silero_vad_onnx", "status": "ok"})
+        )
+    except Exception as exc:
+        _obs_logger.warning(
+            _json.dumps(
+                {
+                    "event": "startup_warmup",
+                    "component": "silero_vad_onnx",
+                    "status": "skipped",
+                    "error": str(exc),
+                }
+            )
+        )
+    yield
+
+
+app.router.lifespan_context = _quranai_lifespan
+
+
+@app.middleware("http")
+async def _observability_middleware(request: _Request, call_next):
+    t0 = _time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((_time.perf_counter() - t0) * 1000.0, 3)
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    _obs_logger.info(
+        _json.dumps(
+            {
+                "event": "http_request",
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "process_time_ms": elapsed_ms,
+            }
+        )
+    )
+    return response
