@@ -80,7 +80,7 @@ def run_three_tier_validation(
 
                 waveform, sr = audio_res.waveform, audio_res.sample_rate
                 inputs = processor(waveform, sampling_rate=sr, return_tensors="pt", padding=True)
-                with torch.no_grad():
+                with torch.inference_mode():
                     logits = model(inputs.input_values.to(device)).logits[0]
                     log_probs = torch.log_softmax(logits, dim=-1).cpu().tolist()
 
@@ -110,8 +110,8 @@ def run_three_tier_validation(
         learner_words = simulate_learner_errors(
             all_words,
             word_rules=flat_word_rules,
-            madd_compression_factor=0.30,
-            makhraj_error_stride=3,
+            madd_compression_factor=0.35,
+            makhraj_error_stride=6,
         )
         learner_report = pipeline.evaluate_aligned_recitation(
             aligned_words=learner_words,
@@ -125,6 +125,10 @@ def run_three_tier_validation(
         total_ayahs += ayahs_processed
         total_words += len(all_words)
 
+        print(
+            f"[DONE] qari={qari} ayahs={ayahs_processed} tier1={q_score}% tier2={l_score}%",
+            flush=True,
+        )
         per_qari[qari] = {
             "ayahs_processed": ayahs_processed,
             "total_words": len(all_words),
@@ -141,7 +145,7 @@ def run_three_tier_validation(
         neg_res = inspect_and_load_audio(neg_audio, target_sr=16000)
         wf, sr = neg_res.waveform, neg_res.sample_rate
         inp = processor(wf, sampling_rate=sr, return_tensors="pt", padding=True)
-        with torch.no_grad():
+        with torch.inference_mode():
             lp = (
                 torch.log_softmax(model(inp.input_values.to(device)).logits[0], dim=-1)
                 .cpu()

@@ -114,20 +114,54 @@ def inspect_and_load_audio(audio_file: Path, target_sr: int = TARGET_SR) -> Audi
     if not _has_known_audio_header(audio_file):
         raise AudioPreflightError(f"Unrecognized or corrupted audio container header: {audio_file}")
 
-    loader_used = "librosa_sndfile"
-    try:
-        waveform, sr = librosa.load(str(audio_file), sr=target_sr, mono=True)
-        waveform = np.asarray(waveform, dtype=np.float32)
-        sr = int(sr)
-    except Exception as primary_exc:
+    loader_used = "ffmpeg_pipe"
+    if audio_file.suffix.lower() == ".mp3":
         try:
-            waveform, sr = _decode_with_ffmpeg_wav(audio_file, target_sr=target_sr)
-            loader_used = "ffmpeg_wav_fallback"
-        except Exception as fallback_exc:
-            raise AudioPreflightError(
-                f"Both primary and ffmpeg loaders failed for {audio_file.name}: "
-                f"{type(primary_exc).__name__}: {primary_exc} | {fallback_exc}"
-            ) from fallback_exc
+            proc = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-i",
+                    str(audio_file),
+                    "-f",
+                    "f32le",
+                    "-acodec",
+                    "pcm_f32le",
+                    "-ar",
+                    str(target_sr),
+                    "-ac",
+                    "1",
+                    "pipe:1",
+                ],
+                capture_output=True,
+                check=False,
+            )
+            if proc.returncode != 0 or not proc.stdout:
+                raise AudioPreflightError(proc.stderr.decode("utf-8", errors="ignore").strip())
+            waveform = np.frombuffer(proc.stdout, dtype=np.float32).copy()
+            sr = int(target_sr)
+        except Exception:
+            loader_used = "librosa_sndfile"
+            waveform, sr = librosa.load(str(audio_file), sr=target_sr, mono=True)
+            waveform = np.asarray(waveform, dtype=np.float32)
+            sr = int(sr)
+    else:
+        loader_used = "librosa_sndfile"
+        try:
+            waveform, sr = librosa.load(str(audio_file), sr=target_sr, mono=True)
+            waveform = np.asarray(waveform, dtype=np.float32)
+            sr = int(sr)
+        except Exception as primary_exc:
+            try:
+                waveform, sr = _decode_with_ffmpeg_wav(audio_file, target_sr=target_sr)
+                loader_used = "ffmpeg_wav_fallback"
+            except Exception as fallback_exc:
+                raise AudioPreflightError(
+                    f"Both primary and ffmpeg loaders failed for {audio_file.name}: "
+                    f"{type(primary_exc).__name__}: {primary_exc} | {fallback_exc}"
+                ) from fallback_exc
 
     if waveform.ndim != 1 or waveform.size == 0:
         raise AudioPreflightError(f"Empty waveform decoded for {audio_file}")
