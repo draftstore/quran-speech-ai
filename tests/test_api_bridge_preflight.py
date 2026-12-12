@@ -41,3 +41,10 @@ def test_health_check_returns_ok() -> None:
     resp = health_check()
     assert isinstance(resp, dict)
     assert resp.get("status") in {"ok", "healthy", "degraded"}
+
+
+def test_decode_rejects_oversized_payload() -> None:
+    oversized = b"\x00" * (10 * 1024 * 1024 + 1)
+    with pytest.raises(HTTPException) as exc_info:
+        _decode_audio_to_16k_mono(oversized, filename="huge.wav")
+    assert exc_info.value.status_code == 413

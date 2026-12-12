@@ -41,6 +41,8 @@ from src.audio_preflight import AudioPreflightError, inspect_and_load_audio
 from src.hybrid_asr_engine import CommercialHybridEvaluator
 
 TARGET_SR = 16000
+MAX_AUDIO_MB = int(os.getenv("MAX_AUDIO_UPLOAD_MB", "10"))
+MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024
 
 
 def _iso_now() -> str:
@@ -72,6 +74,11 @@ def _decode_audio_to_16k_mono(raw_bytes: bytes, filename: str = "audio.wav") -> 
     """Validate and decode uploaded audio bytes to 16kHz mono float32 via audio_preflight."""
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+    if len(raw_bytes) > MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Uploaded audio exceeds maximum allowed size of {MAX_AUDIO_MB} MB.",
+        )
 
     suffix = Path(filename or "audio.webm").suffix or ".webm"
     tmp_path: Optional[Path] = None

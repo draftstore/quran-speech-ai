@@ -1,34 +1,33 @@
-FROM python:3.13-slim AS base
+﻿# Production Dockerfile for QuranAI Speech Evaluation API
+FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    QURANAI_ENV=production \
-    ENABLE_SCHEDULER=true \
-    SCHEDULER_INTERVAL_SEC=30.0 \
-    PORT=8000
+    PIP_NO_CACHE_DIR=1
 
-WORKDIR /app
-
+# System audio dependencies (ffmpeg for browser WebM/M4A, libsndfile1 for WAV/FLAC)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
-    git \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio && \
-    pip install -r requirements.txt && \
-    pip install gunicorn uvicorn
+# Non-root user for production security
+RUN useradd -m -u 1000 quranai
+WORKDIR /app
 
-COPY . .
+COPY requirements.txt ./
+RUN pip install --upgrade pip && pip install -r requirements.txt
 
-RUN mkdir -p /app/data/audio_cache
+COPY --chown=quranai:quranai api ./api
+COPY --chown=quranai:quranai src ./src
+COPY --chown=quranai:quranai data ./data
 
+USER quranai
 EXPOSE 8000
 
-HEALTHCHECK --interval=20s --timeout=5s --start-period=25s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).read()" || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD curl -f http://localhost:8000/api/v1/health || exit 1
 
-CMD ["sh", "-c", "gunicorn api.ai_bridge:app -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:${PORT:-8000} --timeout 120 --graceful-timeout 30"]
+# Single worker prevents duplicate PyTorch/ONNX model loads (OOM protection)
+CMD ["uvicorn", "api.ai_bridge:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
