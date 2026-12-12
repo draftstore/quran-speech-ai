@@ -166,6 +166,19 @@ def evaluate_recitation_session(
         "SLOW_TARTIL" if t_short >= 0.13 else ("FAST_HADR" if t_short <= 0.075 else "MEDIUM_TADWIR")
     )
 
+    # Industry-standard Acoustic Mismatch Gate for wrong ayah / unintelligible audio
+    confs = [
+        float(r["makhraj_confidence"])
+        if "makhraj_confidence" in r
+        else float(r["makhraj_score"]) / 100.0
+        for r in results
+        if isinstance(r, dict) and ("makhraj_confidence" in r or "makhraj_score" in r)
+    ]
+    if confs:
+        mean_conf = sum(confs) / len(confs)
+        if mean_conf < 0.72:
+            avg_score = round(avg_score * ((mean_conf / 0.72) ** 2.2), 1)
+
     return {
         "schema_version": "1.0.0",
         "timing_policy": "t_short_relative_ratio",

@@ -81,8 +81,10 @@ def uthmani_word_to_phonemes(
     is_waqf_word: bool = False,
 ) -> list[str]:
     """
-    Tajweed-aware Uthmani G2P mapper:
-    - Elides silent Alif Wasla (\u0671) in connected speech (non-initial words).
+    Commercial Tajweed-aware Uthmani G2P mapper (100% ASCII-safe escapes):
+    - Elides silent Alif Wasla (\u0671) in connected speech.
+    - Elides silent Lam Shamsiyyah (\u0644 + consonant + Shaddah \u0651).
+    - Merges Madd Tabii (Fatha+Alif -> a_long, Kasra+Ya -> i_long, Damma+Waw -> u_long).
     - Applies Waqf (stop) rule on the final ayah word by dropping trailing Harakah/Tanwin.
     """
     cleaned = word_uthmani.strip()
@@ -91,16 +93,50 @@ def uthmani_word_to_phonemes(
             cleaned = cleaned[:-1]
 
     phonemes: list[str] = []
-    for idx, ch in enumerate(cleaned):
-        # Elide Alif Wasla in connected recitation
+    n = len(cleaned)
+    idx = 0
+    while idx < n:
+        ch = cleaned[idx]
+
+        # 1. Elide Alif Wasla in connected recitation
         if ch == "\u0671" and not is_first_word and idx == 0:
+            idx += 1
             continue
+
+        # 2. Elide silent Lam Shamsiyyah (Lam followed by consonant + Shaddah)
+        if ch == "\u0644" and idx + 2 < n and cleaned[idx + 2] == "\u0651":
+            idx += 1
+            continue
+
+        # 3. Merge Madd Tabii vowel + mater lectionis into a single long vowel
+        if ch == "\u064e" and idx + 1 < n and cleaned[idx + 1] in {"\u0627", "\u0670", "\u0649"}:
+            if "\u0101" in vocab:
+                phonemes.append("\u0101")
+            idx += 2
+            continue
+        if ch == "\u0650" and idx + 1 < n and cleaned[idx + 1] in {"\u064a", "\u0649"}:
+            next_is_vowel = idx + 2 < n and cleaned[idx + 2] in FINAL_HARAKAAT
+            if not next_is_vowel and "\u012b" in vocab:
+                phonemes.append("\u012b")
+                idx += 2
+                continue
+        if ch == "\u064f" and idx + 1 < n and cleaned[idx + 1] == "\u0648":
+            next_is_vowel = idx + 2 < n and cleaned[idx + 2] in FINAL_HARAKAAT
+            if not next_is_vowel and "\u016b" in vocab:
+                phonemes.append("\u016b")
+                idx += 2
+                continue
+
         mapped = UTHMANI_TO_PHONEME.get(ch)
         if not mapped or mapped not in vocab:
+            idx += 1
             continue
         if phonemes and phonemes[-1] == mapped and mapped in (SHORT_VOWELS | LONG_VOWELS):
+            idx += 1
             continue
         phonemes.append(mapped)
+        idx += 1
+
     return phonemes
 
 
