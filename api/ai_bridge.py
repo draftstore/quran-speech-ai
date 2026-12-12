@@ -10,7 +10,6 @@ Endpoints:
 
 from __future__ import annotations
 
-import io
 import os
 import subprocess
 import tempfile
@@ -21,9 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import librosa
 import numpy as np
-import soundfile as sf
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -39,6 +36,7 @@ from src.asr_engine import EnterpriseASREngine
 from src.dual_brain_gate import DualBrainAudioGate, estimate_snr_db
 from src.dynamic_coach_brain import DynamicCoachBrain
 from src.recitation_evaluator import RecitationEvaluator
+from src.audio_preflight import AudioPreflightError, inspect_and_load_audio
 from src.hybrid_asr_engine import CommercialHybridEvaluator
 
 TARGET_SR = 16000
@@ -70,19 +68,9 @@ def _enum_to_str(val: Any) -> Optional[str]:
 
 
 def _decode_audio_to_16k_mono(raw_bytes: bytes, filename: str = "audio.wav") -> np.ndarray:
-    """Decode WAV/OGG/FLAC/MP3/WebM bytes into 16kHz mono float32 numpy array."""
+    """Validate and decode uploaded audio bytes to 16kHz mono float32 via audio_preflight."""
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
-
-    try:
-        audio, sr = sf.read(io.BytesIO(raw_bytes), dtype="float32", always_2d=False)
-        if audio.ndim > 1:
-            audio = np.mean(audio, axis=1)
-        if sr != TARGET_SR:
-            audio = librosa.resample(audio, orig_sr=sr, target_sr=TARGET_SR)
-        return np.asarray(audio, dtype=np.float32)
-    except Exception:
-        pass
 
     suffix = Path(filename or "audio.webm").suffix or ".webm"
     tmp_path: Optional[Path] = None
@@ -90,8 +78,13 @@ def _decode_audio_to_16k_mono(raw_bytes: bytes, filename: str = "audio.wav") -> 
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(raw_bytes)
             tmp_path = Path(tmp.name)
-        audio, _ = librosa.load(str(tmp_path), sr=TARGET_SR, mono=True)
-        return np.asarray(audio, dtype=np.float32)
+        result = inspect_and_load_audio(tmp_path, target_sr=TARGET_SR)
+        return np.asarray(result.waveform, dtype=np.float32)
+    except AudioPreflightError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Audio preflight rejected '{filename}': {exc}",
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=400,
