@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from typing import Any
 
 from src.hybrid_asr_engine import CommercialHybridEvaluator, LatencySLA
@@ -86,9 +88,15 @@ def test_tier2_and_tier3_cascade_records_stage_latencies() -> None:
     assert out.total_e2e_ms >= (out.tier1_ms + out.tier2_ms + out.tier3_ms)
 
 
+class _SlowDummyEval(_DummyEval):
+    def evaluate(self, *args, **kwargs):
+        time.sleep(0.002)
+        return super().evaluate(*args, **kwargs)
+
+
 def test_sla_breach_is_captured_in_telemetry() -> None:
-    strict_sla = LatencySLA(tier1_warn_ms=0.00001, total_e2e_warn_ms=0.00001)
-    engine = CommercialHybridEvaluator(evaluator=_DummyEval(), sla=strict_sla)
+    strict_sla = LatencySLA(tier1_warn_ms=0.5, total_e2e_warn_ms=0.5)
+    engine = CommercialHybridEvaluator(evaluator=_SlowDummyEval(), sla=strict_sla)
     rule = {"uthmani": "????????? ???????"}
     out = engine.evaluate_with_cascade(
         {"arabic_text": "GOOD", "snr_db": 20.0},
