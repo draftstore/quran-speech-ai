@@ -166,18 +166,18 @@ def evaluate_recitation_session(
         "SLOW_TARTIL" if t_short >= 0.13 else ("FAST_HADR" if t_short <= 0.075 else "MEDIUM_TADWIR")
     )
 
-    # Industry-standard Acoustic Mismatch Gate for wrong ayah / unintelligible audio
-    confs = [
-        float(r["makhraj_confidence"])
-        if "makhraj_confidence" in r
-        else float(r["makhraj_score"]) / 100.0
+    # Acoustic Mismatch Gate: detect wrong verse / unintelligible recitation via makhraj_status
+    statuses = [
+        str(r.get("makhraj_status", "")).upper()
         for r in results
-        if isinstance(r, dict) and ("makhraj_confidence" in r or "makhraj_score" in r)
+        if isinstance(r, dict) and r.get("makhraj_status")
     ]
-    if confs:
-        mean_conf = sum(confs) / len(confs)
-        if mean_conf < 0.72:
-            avg_score = round(avg_score * ((mean_conf / 0.72) ** 2.2), 1)
+    if statuses:
+        pass_rate = sum(1 for st in statuses if st == "PASS") / len(statuses)
+        fail_rate = sum(1 for st in statuses if st == "FAIL") / len(statuses)
+        if pass_rate < 0.65 or fail_rate >= 0.40:
+            effective_quality = max(0.05, min(pass_rate / 0.65, 1.0 - fail_rate))
+            avg_score = round(avg_score * (effective_quality**1.8), 1)
 
     return {
         "schema_version": "1.0.0",
