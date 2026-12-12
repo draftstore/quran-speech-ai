@@ -216,6 +216,7 @@ def align_ayah_words_from_log_probs(
     frame_duration_sec: float,
     surah: int,
     ayah: int,
+    word_rules: dict[int, str] | None = None,
 ) -> dict[str, Any]:
     """
     Align all words of an ayah against frame-level log_probs using CTC Viterbi.
@@ -250,7 +251,7 @@ def align_ayah_words_from_log_probs(
             next_start_f = raw_spans[i + 1][0]
             raw_dur = max(e_f - s_f, next_start_f - s_f) * frame_duration_sec
 
-        cap = 0.85 if tok in LONG_VOWELS else 0.25
+        cap = 0.85 if tok in LONG_VOWELS else (0.60 if tok in NASAL_CONSONANTS else 0.25)
         dur = round(min(max(raw_dur, frame_duration_sec), cap), 4)
         end_sec = round(min(start_sec + dur, total_sec), 4)
         phoneme_spans.append(
@@ -278,10 +279,15 @@ def align_ayah_words_from_log_probs(
         short_v = [p.duration_sec for p in w_spans if p.token in SHORT_VOWELS]
         nasal = [p.duration_sec for p in w_spans if p.token in NASAL_CONSONANTS]
 
-        if long_v:
+        rule_id = (word_rules or {}).get(w_idx, "")
+        if rule_id in {"GHUNNAH_SHADDAH", "IKHFA", "IQLAB", "IDGHAM_GHUNNAH"} and nasal:
+            target_dur = max(nasal)
+        elif rule_id.startswith("MADD") and long_v:
             target_dur = max(long_v)
         elif short_v:
             target_dur = sum(short_v) / len(short_v)
+        elif long_v:
+            target_dur = max(long_v)
         elif nasal:
             target_dur = max(nasal)
         else:

@@ -1,0 +1,152 @@
+{
+  "model_id": "TBOGamer22/wav2vec2-quran-phonetics",
+  "device": "cpu",
+  "surahs": [
+    112,
+    113,
+    114
+  ],
+  "qari_reports": {
+    "alafasy": {
+      "ayahs_processed": 15,
+      "total_words": 58,
+      "estimated_t_short_sec": 0.1528,
+      "recitation_pace": "SLOW_TARTIL",
+      "session_score": 86.8,
+      "coaching_priority": [
+        {
+          "rule_id": "IKHFA",
+          "avg_score": 67.2,
+          "occurrences": 5
+        },
+        {
+          "rule_id": "GHUNNAH_SHADDAH",
+          "avg_score": 73.4,
+          "occurrences": 8
+        },
+        {
+          "rule_id": "IQLAB",
+          "avg_score": 76.5,
+          "occurrences": 1
+        }
+      ]
+    },
+    "dosari": {
+      "ayahs_processed": 15,
+      "total_words": 58,
+      "estimated_t_short_sec": 0.136,
+      "recitation_pace": "SLOW_TARTIL",
+      "session_score": 85.2,
+      "coaching_priority": [
+        {
+          "rule_id": "IKHFA",
+          "avg_score": 67.4,
+          "occurrences": 5
+        },
+        {
+          "rule_id": "GHUNNAH_SHADDAH",
+          "avg_score": 73.0,
+          "occurrences": 8
+        },
+        {
+          "rule_id": "IQLAB",
+          "avg_score": 77.5,
+          "occurrences": 1
+        }
+      ]
+    },
+    "husary": {
+      "ayahs_processed": 15,
+      "total_words": 58,
+      "estimated_t_short_sec": 0.2198,
+      "recitation_pace": "SLOW_TARTIL",
+      "session_score": 85.7,
+      "coaching_priority": [
+        {
+          "rule_id": "MADD_TABII",
+          "avg_score": 64.3,
+          "occurrences": 11
+        },
+        {
+          "rule_id": "GHUNNAH_SHADDAH",
+          "avg_score": 75.3,
+          "occurrences": 8
+        },
+        {
+          "rule_id": "IQLAB",
+          "avg_score": 76.8,
+          "occurrences": 1
+        }
+      ]
+    },
+    "sudais": {
+      "ayahs_processed": 15,
+      "total_words": 58,
+      "estimated_t_short_sec": 0.1509,
+      "recitation_pace": "SLOW_TARTIL",
+      "session_score": 83.1,
+      "coaching_priority": [
+        {
+          "rule_id": "IKHFA",
+          "avg_score": 61.0,
+          "occurrences": 5
+        },
+        {
+          "rule_id": "GHUNNAH_SHADDAH",
+          "avg_score": 72.7,
+          "occurrences": 8
+        },
+        {
+          "rule_id": "MADD_TABII",
+          "avg_score": 77.1,
+          "occurrences": 11
+        }
+      ]
+    }
+  },
+  "negative_control_wrong_ayah_score": 61.1,
+  "empirical_rule_ratios": {
+    "GHUNNAH_SHADDAH": {
+      "count": 32,
+      "mean_ratio": 0.985,
+      "min_ratio": 0.131,
+      "max_ratio": 3.976
+    },
+    "HARAKAAT_BASE": {
+      "count": 96,
+      "mean_ratio": 0.885,
+      "min_ratio": 0.131,
+      "max_ratio": 1.627
+    },
+    "IDGHAM_NO_GHUNNAH": {
+      "count": 4,
+      "mean_ratio": 0.9,
+      "min_ratio": 0.797,
+      "max_ratio": 1.137
+    },
+    "IKHFA": {
+      "count": 20,
+      "mean_ratio": 3.732,
+      "min_ratio": 2.73,
+      "max_ratio": 4.412
+    },
+    "IQLAB": {
+      "count": 4,
+      "mean_ratio": 0.785,
+      "min_ratio": 0.658,
+      "max_ratio": 0.995
+    },
+    "MADD_TABII": {
+      "count": 44,
+      "mean_ratio": 1.741,
+      "min_ratio": 0.091,
+      "max_ratio": 3.867
+    },
+    "QALQALAH": {
+      "count": 32,
+      "mean_ratio": 0.999,
+      "min_ratio": 0.502,
+      "max_ratio": 1.492
+    }
+  }
+}
