@@ -1,0 +1,54 @@
+{
+  "model_id": "TBOGamer22/wav2vec2-quran-phonetics",
+  "device": "cpu",
+  "surahs": [
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114
+  ],
+  "reference_qari": "husary",
+  "ayahs_processed": 48,
+  "total_words": 201,
+  "tiers": {
+    "tier1_professional_qari": {
+      "target_range": "95.0 - 99.0%",
+      "score": 95.5,
+      "passed_target": true,
+      "recitation_pace": "SLOW_TARTIL"
+    },
+    "tier2_learner_with_errors": {
+      "target_range": "55.0 - 75.0%",
+      "score": 75.4,
+      "passed_target": false,
+      "coaching_priority": [
+        {
+          "rule_id": "IKHFA",
+          "avg_score": 56.3,
+          "occurrences": 8
+        },
+        {
+          "rule_id": "IQLAB",
+          "avg_score": 57.4,
+          "occurrences": 2
+        },
+        {
+          "rule_id": "IDGHAM_GHUNNAH",
+          "avg_score": 57.6,
+          "occurrences": 2
+        }
+      ]
+    },
+    "tier3_negative_control": {
+      "target_range": "< 35.0%",
+      "score": 11.4,
+      "passed_target": true
+    }
+  }
+}
