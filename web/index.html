@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -467,7 +467,11 @@
         const sc = Number(d.session_score ?? 0);
         const passed = sc >= PASS_THRESHOLD;
         return `<tr>
-          <td><strong>Line ${idx + 1} (Ayah ${item.ayah}):</strong> <span class="arabic-word" style="font-size:15px;">${d.ayah_text_uthmani ?? ""}</span></td>
+          <td>
+            <strong>Line ${idx + 1} (Ayah ${item.ayah}):</strong>
+            <span class="arabic-word" style="font-size:15px;">${d.ayah_text_uthmani ?? ""}</span>
+            ${d.start_sec !== undefined && d.end_sec !== undefined ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">Slice: ${Number(d.start_sec).toFixed(2)}s – ${Number(d.end_sec).toFixed(2)}s (${Number(d.duration_sec ?? (d.end_sec - d.start_sec)).toFixed(2)}s • ${d.segmentation_method ?? "segmented"})</div>` : ""}
+          </td>
           <td><strong>${d.recitation_pace ?? "—"}</strong></td>
           <td>t_short: ${d.estimated_t_short_sec ?? "—"}s</td>
           <td><span class="pill ${passed ? "pass" : "fail"}">${passed ? "PASS" : "REVIEW"}</span></td>
@@ -525,36 +529,46 @@
           if (endAyah < startAyah) {
             throw new Error("End Ayah must be greater than or equal to Start Ayah.");
           }
-          const totalAyahs = endAyah - startAyah + 1;
-          const batchResults = [];
+          progressText.textContent = `Segmenting & evaluating Surah ${surah} (${startAyah}–${endAyah})...`;
+          progressFill.style.width = "50%";
           const tBatchStart = performance.now();
+          const surahForm = new FormData();
+          surahForm.append("surah", String(surah));
+          surahForm.append("start_ayah", String(startAyah));
+          surahForm.append("end_ayah", String(endAyah));
+          surahForm.append("user_id", userId);
+          surahForm.append("consent_for_training", String(Boolean(consent)));
+          surahForm.append("audio", file, file.name || "surah_audio.mp3");
 
-          for (let idx = 0; idx < totalAyahs; idx++) {
-            const currentAyah = startAyah + idx;
-            progressText.textContent = `Evaluating Ayah ${currentAyah} (${idx + 1}/${totalAyahs})...`;
-            progressFill.style.width = `${Math.round(((idx + 1) / totalAyahs) * 100)}%`;
-            try {
-              const { payload, elapsedMs } = await postSingleAyah(surah, currentAyah, userId, consent, file);
-              batchResults.push({ ayah: currentAyah, data: payload, elapsedMs });
-              saveAuditEntry({
-                timestamp: new Date().toISOString(),
-                qari_slot: qariSlot,
-                mode: "surah_range",
-                sample_label: qariLabel,
-                cohort_id: userId,
-                surah,
-                ayah: currentAyah,
-                tier1_score: payload.session_score,
-                verdict: Number(payload.session_score ?? 0) >= PASS_THRESHOLD ? "PASSED" : "NEEDS_REVIEW",
-                pace: payload.recitation_pace,
-                t_short_sec: payload.estimated_t_short_sec,
-                latency_ms: elapsedMs,
-              });
-            } catch (err) {
-              batchResults.push({ ayah: currentAyah, error: err.message });
-            }
+          const surahRes = await fetch("/v1/evaluate/surah", { method: "POST", body: surahForm });
+          const surahPayload = await surahRes.json();
+          if (!surahRes.ok) {
+            throw new Error(surahPayload.detail || surahPayload.error || `HTTP ${surahRes.status}`);
           }
+
           const totalElapsedMs = Math.round(performance.now() - tBatchStart);
+          const serverItems = Array.isArray(surahPayload.results) ? surahPayload.results : [];
+          const perAyahElapsed = serverItems.length ? Math.round(totalElapsedMs / serverItems.length) : totalElapsedMs;
+          const batchResults = serverItems.map((item) => {
+            const ayahNum = Number(item.ayah);
+            saveAuditEntry({
+              timestamp: new Date().toISOString(),
+              qari_slot: qariSlot,
+              mode: "surah_range",
+              sample_label: qariLabel,
+              cohort_id: userId,
+              surah,
+              ayah: ayahNum,
+              tier1_score: item.session_score ?? item.overall_score ?? item.score ?? surahPayload.average_score,
+              verdict: Number(item.session_score ?? item.overall_score ?? item.score ?? 0) >= PASS_THRESHOLD ? "PASSED" : "NEEDS_REVIEW",
+              pace: item.recitation_pace,
+              t_short_sec: item.estimated_t_short_sec,
+              latency_ms: perAyahElapsed,
+            });
+            return { ayah: ayahNum, data: item, elapsedMs: perAyahElapsed };
+          });
+
+          progressFill.style.width = "100%";
           renderBatchSummary(surah, startAyah, endAyah, batchResults, qariLabel, totalElapsedMs);
         }
         await loadTelemetry();
