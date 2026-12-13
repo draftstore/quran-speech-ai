@@ -1,0 +1,43 @@
+name: Tier-1 Reciter Ingestion Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      reciter_urls:
+        description: "Space-separated reciter URLs"
+        required: true
+        default: "https://quran.com/bn/reciters/4 https://quran.com/bn/reciters/160 https://quran.com/bn/reciters/175"
+      start_surah:
+        description: "Start Surah (1-114)"
+        required: true
+        default: "78"
+      end_surah:
+        description: "End Surah (1-114)"
+        required: true
+        default: "114"
+  # Uncomment when ready to enable scheduled runs:
+  # schedule:
+  #   - cron: "0 20 * * 0"
+
+jobs:
+  ingest-reciters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ingestion dependencies
+        run: |
+          pip install playwright
+          playwright install chromium --with-deps
+      - name: Run Playwright Reciter Ingestion
+        env:
+          PYTHONPATH: "."
+        run: |
+          python scripts/fetch_reciters.py             --urls ${{ inputs.reciter_urls }}             --start-surah ${{ inputs.start_surah }}             --end-surah ${{ inputs.end_surah }}             --output-dir datasets/tier1_reference/reciters
+      - name: Upload Manifests Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier1-reciter-manifests
+          path: datasets/tier1_reference/reciters/*/manifest.json
