@@ -11,15 +11,15 @@ from src.ctc_surah_segmenter import (
 
 
 def test_normalize_arabic_for_ctc_strips_diacritics_and_normalizes_alef() -> None:
-    raw = "?????? ??????? ???????????? ??????????"
+    # Bismillah with kasra (\u0650) and Alef Wasla (\u0671)
+    raw = "\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064e\u0647\u0650"
     norm = normalize_arabic_for_ctc(raw)
-    assert "?" not in norm
-    assert "?" not in norm
-    assert norm.startswith("??? ????")
+    assert "\u0650" not in norm
+    assert "\u0671" not in norm
+    assert norm == "\u0628\u0633\u0645 \u0627\u0644\u0644\u0647"
 
 
 def test_viterbi_align_tokens_finds_monotonic_boundaries() -> None:
-    # 12 frames, 4 vocab tokens (0=blank, 1=a, 2=b, 3=c)
     lp = np.full((12, 4), -5.0, dtype=np.float32)
     lp[0:2, 0] = -0.1
     lp[2:4, 1] = -0.1

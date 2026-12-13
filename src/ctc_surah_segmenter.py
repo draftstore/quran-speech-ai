@@ -8,8 +8,8 @@ from typing import Any, Sequence
 
 import numpy as np
 
-BISMILLAH_NORM = "??? ???? ?????? ??????"
-_ARABIC_DIACRITICS_RE = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭـ]")
+BISMILLAH_NORM = "\u0628\u0633\u0645 \u0627\u0644\u0644\u0647 \u0627\u0644\u0631\u062d\u0645\u0646 \u0627\u0644\u0631\u062d\u064a\u0645"
+_ARABIC_DIACRITICS_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
 
 
 @dataclass
@@ -29,12 +29,12 @@ class AlignedAyahSegment:
 def normalize_arabic_for_ctc(text: str) -> str:
     cleaned = _ARABIC_DIACRITICS_RE.sub("", text or "")
     cleaned = (
-        cleaned.replace("?", "?")
-        .replace("?", "?")
-        .replace("?", "?")
-        .replace("?", "?")
-        .replace("?", "?")
-        .replace("?", "?")
+        cleaned.replace("\u0671", "\u0627")
+        .replace("\u0623", "\u0627")
+        .replace("\u0625", "\u0627")
+        .replace("\u0622", "\u0627")
+        .replace("\u0649", "\u064a")
+        .replace("\u0629", "\u0647")
     )
     return " ".join(cleaned.split())
 
