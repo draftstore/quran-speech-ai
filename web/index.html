@@ -1,0 +1,601 @@
+﻿<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuranAI — Institutional Tajweed & Makhraj Quality Gate</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0e1626; --panel-2: #131f35;
+      --border: rgba(148, 163, 184, 0.16); --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #10b981; --accent-2: #38bdf8; --warn: #f59e0b; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 40%),
+                  radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 40%), var(--bg);
+      color: var(--text); min-height: 100vh; padding: 24px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 20px 24px; border: 1px solid var(--border);
+      border-radius: 16px; background: var(--panel); margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    h1 { font-size: 22px; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 8px; }
+    .kpi-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .main-grid { display: grid; grid-template-columns: 390px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="number"], input[type="file"], select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 14px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .check-row { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 14px; }
+    button.primary {
+      width: 100%; padding: 12px 16px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669); color: #04100b;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    button.secondary {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 12px; cursor: pointer;
+    }
+    .progress-wrap {
+      margin-top: 12px; display: none; background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px;
+    }
+    .progress-bar {
+      height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.2);
+      margin-top: 8px; overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    .verdict-banner {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--panel-2);
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .verdict-title { font-size: 15px; font-weight: 700; }
+    .verdict-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .arabic-ayah {
+      font-size: 26px; line-height: 1.8; text-align: right; direction: rtl;
+      padding: 14px 16px; border-radius: 12px; background: var(--panel-2);
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    audio { width: 100%; margin-bottom: 14px; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .arabic-word { font-size: 19px; direction: rtl; text-align: right; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pass { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .fail { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .neutral { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+    .meta-strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+    .error-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14); color: #fca5a5; font-size: 13px; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="badge">INSTITUTIONAL QUALITY GATE &amp; R2 FLYWHEEL</div>
+        <h1 style="margin-top: 8px;">QuranAI Tajweed, Makhraj &amp; Taan Benchmark Workbench</h1>
+        <div class="sub">Rule-Based Phonetic Gate • Audio Playback • Line-by-Line Audit • 4-Qari Comparison • Opus 24kbps R2 Flywheel</div>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="exportCsvBtn" type="button">Export Audit Log (CSV)</button>
+        <button class="secondary" id="clearAuditBtn" type="button">Clear Local Log</button>
+        <button class="secondary" id="refreshTelemetryBtn" type="button">Refresh Telemetry</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Tier-1 Alignment</div>
+        <div class="kpi-val" id="kpiTier1">—</div>
+        <div class="kpi-note" id="kpiSessionScore">Threshold: &gt;= 70% for PASS</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pace &amp; Harakah / Alif Ref</div>
+        <div class="kpi-val" id="kpiPace">—</div>
+        <div class="kpi-note" id="kpiTShort">t_short: —</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Local Audit Runs</div>
+        <div class="kpi-val" id="kpiAuditCount">0</div>
+        <div class="kpi-note" id="kpiSessions">Flywheel Sessions: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Eval Latency</div>
+        <div class="kpi-val" id="kpiLatency">—</div>
+        <div class="kpi-note">Storage: R2 (quranai) • Opus 24kbps</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="card">
+          <div class="card-title">Evaluate Recitation (/v1/evaluate)</div>
+          <form id="evalForm">
+            <div class="field">
+              <label for="evalMode">Evaluation Mode</label>
+              <select id="evalMode">
+                <option value="single">Single Ayah</option>
+                <option value="surah_range">Surah / Ayah Range Batch</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="qariSlot">Reference Qari Slot (for 4-Qari Matrix)</label>
+              <select id="qariSlot">
+                <option value="Qari 1">Qari 1 (Reference Slot 1)</option>
+                <option value="Qari 2">Qari 2 (Reference Slot 2)</option>
+                <option value="Qari 3">Qari 3 (Reference Slot 3)</option>
+                <option value="Qari 4">Qari 4 (Reference Slot 4)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reciterLabel">Qari / Sample Label</label>
+              <input id="reciterLabel" type="text" value="Reference Qari Benchmark" />
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label for="surah">Surah (1–114)</label>
+                <input id="surah" type="number" min="1" max="114" value="78" required />
+              </div>
+              <div class="field" id="singleAyahField">
+                <label for="ayah">Ayah</label>
+                <input id="ayah" type="number" min="1" value="1" required />
+              </div>
+            </div>
+            <div class="row-2" id="rangeAyahFields" style="display: none;">
+              <div class="field">
+                <label for="startAyah">Start Ayah</label>
+                <input id="startAyah" type="number" min="1" value="1" />
+              </div>
+              <div class="field">
+                <label for="endAyah">End Ayah</label>
+                <input id="endAyah" type="number" min="1" value="5" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="userId">Benchmark / Cohort ID (snake_case)</label>
+              <input id="userId" type="text" value="tier1_ref_cohort" />
+            </div>
+            <div class="field">
+              <label for="audioFile">Recitation Audio (.mp3, .wav, .opus)</label>
+              <input id="audioFile" type="file" accept="audio/*" required />
+            </div>
+            <div class="check-row">
+              <input id="consent" type="checkbox" checked />
+              <label for="consent" style="margin: 0;">Store Opus 24kbps sample in R2 (consent_for_training)</label>
+            </div>
+            <button class="primary" id="submitBtn" type="submit">Run Quality Gate Evaluation</button>
+            <div class="progress-wrap" id="progressWrap">
+              <div id="progressText">Evaluating...</div>
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+            <div class="error-box" id="errorBox"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Live Flywheel Telemetry</div>
+          <pre id="telemetryJson" style="font-size: 11px; color: var(--muted); overflow-x: auto; white-space: pre-wrap;">Loading telemetry...</pre>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="verdict-banner">
+            <div>
+              <div class="verdict-title" id="verdictTitle">Awaiting Recitation Sample</div>
+              <div class="verdict-sub" id="verdictSub">Upload an audio file to evaluate Tajweed rules, Harakah/Madd timing ratios, and Tier-1 alignment.</div>
+            </div>
+            <span class="pill neutral" id="verdictBadge">PENDING</span>
+          </div>
+
+          <audio id="audioPlayer" controls preload="metadata"></audio>
+
+          <div class="meta-strip" style="margin-bottom: 10px;">
+            <span id="resultMeta">No evaluation run yet.</span>
+            <span id="resultQariTag"></span>
+          </div>
+          <div class="arabic-ayah" id="ayahText">عَمَّ يَتَسَآءَلُونَ</div>
+
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Line / Word</th>
+                  <th>Tajweed / Rule</th>
+                  <th>Ratio (Obs / Ref)</th>
+                  <th>Makhraj</th>
+                  <th>Timing</th>
+                  <th>Score</th>
+                  <th>Evaluated Detail / Feedback</th>
+                </tr>
+              </thead>
+              <tbody id="segmentsBody">
+                <tr><td colspan="7" style="color: var(--muted); text-align: center; padding: 20px;">Select an audio file and run evaluation to inspect each line/segment.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">4-Qari Reference Benchmark Matrix</div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Qari / Sample Label</th>
+                  <th>Surah:Ayah</th>
+                  <th>Tier-1 %</th>
+                  <th>Pace / t_short</th>
+                  <th>Gate Status</th>
+                </tr>
+              </thead>
+              <tbody id="qariMatrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASS_THRESHOLD = 70;
+    const STORAGE_KEY = "quranai_tier1_audit_v1";
+    const evalModeEl = document.getElementById("evalMode");
+    const singleAyahField = document.getElementById("singleAyahField");
+    const rangeAyahFields = document.getElementById("rangeAyahFields");
+    const evalForm = document.getElementById("evalForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorBox = document.getElementById("errorBox");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const audioPlayer = document.getElementById("audioPlayer");
+
+    let auditHistory = [];
+    let currentAudioUrl = null;
+
+    function loadSavedAudit() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        auditHistory = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(auditHistory)) auditHistory = [];
+      } catch (_) {
+        auditHistory = [];
+      }
+      document.getElementById("kpiAuditCount").textContent = String(auditHistory.length);
+      renderQariMatrix();
+    }
+
+    function saveAuditEntry(entry) {
+      auditHistory.push(entry);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(auditHistory));
+      } catch (_) {}
+      document.getElementById("kpiAuditCount").textContent = String(auditHistory.length);
+      renderQariMatrix();
+    }
+
+    function renderQariMatrix() {
+      const slots = ["Qari 1", "Qari 2", "Qari 3", "Qari 4"];
+      const tbody = document.getElementById("qariMatrixBody");
+      tbody.innerHTML = slots.map((slot) => {
+        const matches = auditHistory.filter((item) => item.qari_slot === slot);
+        if (!matches.length) {
+          return `<tr>
+            <td><strong>${slot}</strong></td>
+            <td style="color: var(--muted);">Not evaluated yet</td>
+            <td style="color: var(--muted);">—</td>
+            <td>—</td>
+            <td style="color: var(--muted);">—</td>
+            <td><span class="pill neutral">UNRUN</span></td>
+          </tr>`;
+        }
+        const latest = matches[matches.length - 1];
+        const sc = Number(latest.tier1_score ?? 0);
+        const passed = sc >= PASS_THRESHOLD;
+        return `<tr>
+          <td><strong>${slot}</strong></td>
+          <td>${latest.sample_label || "—"}</td>
+          <td>S${latest.surah}:A${latest.ayah}</td>
+          <td><strong>${sc}%</strong></td>
+          <td>${latest.pace || "—"} (${latest.t_short_sec ?? "—"}s)</td>
+          <td><span class="pill ${passed ? "pass" : "fail"}">${passed ? "PASSED" : "REVIEW"}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    evalModeEl.addEventListener("change", () => {
+      const isRange = evalModeEl.value === "surah_range";
+      singleAyahField.style.display = isRange ? "none" : "block";
+      rangeAyahFields.style.display = isRange ? "grid" : "none";
+    });
+
+    document.getElementById("audioFile").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+      currentAudioUrl = URL.createObjectURL(f);
+      audioPlayer.src = currentAudioUrl;
+    });
+
+    function showError(msg) { errorBox.textContent = msg; errorBox.style.display = "block"; }
+    function clearError() { errorBox.textContent = ""; errorBox.style.display = "none"; }
+
+    function setVerdict(pct, labelText) {
+      const badge = document.getElementById("verdictBadge");
+      const title = document.getElementById("verdictTitle");
+      const sub = document.getElementById("verdictSub");
+      const passed = pct >= PASS_THRESHOLD;
+      badge.textContent = passed ? "TIER-1 PASSED" : "NEEDS REVIEW";
+      badge.className = `pill ${passed ? "pass" : "fail"}`;
+      title.textContent = passed
+        ? `Gate Passed — ${pct}% Tier-1 Alignment (${labelText})`
+        : `Gate Below Threshold — ${pct}% Tier-1 Alignment (${labelText})`;
+      sub.textContent = passed
+        ? "Phonetic timing ratios and Tajweed rule checks meet the benchmark threshold."
+        : "Review timing ratios (1 Harakah / Madd elongation) and segment feedback below.";
+    }
+
+    async function loadTelemetry() {
+      try {
+        const res = await fetch("/v1/telemetry/summary");
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("telemetryJson").textContent = JSON.stringify(data, null, 2);
+        const total = data.total_sessions ?? data.sessions_total ?? 0;
+        document.getElementById("kpiSessions").textContent = `Flywheel Sessions: ${total}`;
+      } catch (_) {}
+    }
+
+    async function postSingleAyah(surah, ayah, userId, consent, file) {
+      const formData = new FormData();
+      formData.append("surah", String(surah));
+      formData.append("ayah", String(ayah));
+      formData.append("user_id", userId);
+      formData.append("consent_for_training", consent ? "true" : "false");
+      formData.append("audio", file);
+      const t0 = performance.now();
+      const res = await fetch("/v1/evaluate", { method: "POST", body: formData });
+      const elapsedMs = Math.round(performance.now() - t0);
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload.detail ? JSON.stringify(payload.detail) : `Request failed (${res.status})`);
+      }
+      return { payload, elapsedMs };
+    }
+
+    function renderSingleResult(data, qariLabel, elapsedMs) {
+      const score = Number(data.session_score ?? 0);
+      document.getElementById("kpiTier1").textContent = `${score}%`;
+      document.getElementById("kpiSessionScore").textContent = `Session Score: ${score}/100 • Calibration: ${data.calibration_active ? "ON" : "OFF"}`;
+      document.getElementById("kpiPace").textContent = data.recitation_pace ?? "—";
+      const tShort = data.estimated_t_short_sec != null ? `${data.estimated_t_short_sec}s` : "—";
+      document.getElementById("kpiTShort").textContent = `1 Harakah / Alif Ref: ${tShort}`;
+      document.getElementById("kpiLatency").textContent = `${elapsedMs} ms`;
+      setVerdict(score, qariLabel || `Surah ${data.surah}:${data.ayah}`);
+
+      document.getElementById("resultMeta").textContent =
+        `Surah ${data.surah}, Ayah ${data.ayah} • Session ${String(data.session_id || "").slice(0, 8)} • ${elapsedMs} ms`;
+      document.getElementById("resultQariTag").textContent = qariLabel ? `Sample: ${qariLabel}` : "";
+      if (data.ayah_text_uthmani) document.getElementById("ayahText").textContent = data.ayah_text_uthmani;
+
+      const segments = Array.isArray(data.segments) ? data.segments : [];
+      const tbody = document.getElementById("segmentsBody");
+      if (!segments.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted); text-align: center;">No segment breakdown returned.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = segments.map((seg, idx) => {
+        const range = Array.isArray(seg.expected_ratio_range) ? `${seg.expected_ratio_range[0]}–${seg.expected_ratio_range[1]}x` : "—";
+        const obs = seg.observed_ratio != null ? `${seg.observed_ratio}x` : "—";
+        const mPass = seg.makhraj_status === "PASS";
+        const tPass = seg.timing_status === "PASS";
+        return `<tr>
+          <td><strong>Line ${idx + 1}:</strong> <span class="arabic-word">${seg.word_uthmani ?? ""}</span></td>
+          <td><strong>${seg.rule_id ?? ""}</strong></td>
+          <td>${obs} <span style="color: var(--muted);">(${range})</span></td>
+          <td><span class="pill ${mPass ? "pass" : "fail"}">${seg.makhraj_status ?? "—"}</span></td>
+          <td><span class="pill ${tPass ? "pass" : "fail"}">${seg.timing_status ?? "—"}</span></td>
+          <td><strong>${seg.overall_score ?? "—"}</strong></td>
+          <td style="color: var(--muted);">${seg.feedback ?? ""}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderBatchSummary(surah, startAyah, endAyah, results, qariLabel, totalElapsedMs) {
+      const valid = results.filter((r) => !r.error);
+      const avgScore = valid.length
+        ? Math.round(valid.reduce((acc, r) => acc + Number(r.data.session_score ?? 0), 0) / valid.length)
+        : 0;
+      const firstValid = valid[0]?.data || {};
+      const avgTShort = valid.length
+        ? (valid.reduce((acc, r) => acc + Number(r.data.estimated_t_short_sec ?? 0.25), 0) / valid.length).toFixed(2)
+        : "—";
+
+      document.getElementById("kpiTier1").textContent = `${avgScore}%`;
+      document.getElementById("kpiSessionScore").textContent = `Batch Avg (${valid.length}/${results.length} OK): ${avgScore}/100`;
+      document.getElementById("kpiPace").textContent = firstValid.recitation_pace ?? "BATCH_EVAL";
+      document.getElementById("kpiTShort").textContent = `Avg 1 Harakah Ref: ${avgTShort}s`;
+      document.getElementById("kpiLatency").textContent = `${totalElapsedMs} ms`;
+      setVerdict(avgScore, qariLabel || `Surah ${surah} (${startAyah}–${endAyah})`);
+
+      document.getElementById("resultMeta").textContent =
+        `Surah ${surah}, Ayahs ${startAyah}–${endAyah} • ${valid.length}/${results.length} Lines Evaluated • ${totalElapsedMs} ms`;
+      document.getElementById("resultQariTag").textContent = qariLabel ? `Sample: ${qariLabel}` : "";
+      document.getElementById("ayahText").textContent = valid.map((r) => r.data.ayah_text_uthmani || "").filter(Boolean).join(" ۝ ");
+
+      const tbody = document.getElementById("segmentsBody");
+      tbody.innerHTML = results.map((item, idx) => {
+        if (item.error) {
+          return `<tr>
+            <td><strong>Line ${idx + 1} (Ayah ${item.ayah})</strong></td>
+            <td colspan="5"><span class="pill fail">ERROR</span></td>
+            <td style="color: #fca5a5;">${item.error}</td>
+          </tr>`;
+        }
+        const d = item.data;
+        const sc = Number(d.session_score ?? 0);
+        const passed = sc >= PASS_THRESHOLD;
+        return `<tr>
+          <td><strong>Line ${idx + 1} (Ayah ${item.ayah}):</strong> <span class="arabic-word" style="font-size:15px;">${d.ayah_text_uthmani ?? ""}</span></td>
+          <td><strong>${d.recitation_pace ?? "—"}</strong></td>
+          <td>t_short: ${d.estimated_t_short_sec ?? "—"}s</td>
+          <td><span class="pill ${passed ? "pass" : "fail"}">${passed ? "PASS" : "REVIEW"}</span></td>
+          <td>${d.segment_count ?? 0} segs</td>
+          <td><strong>${sc}%</strong></td>
+          <td style="color: var(--muted);">${item.elapsedMs} ms</td>
+        </tr>`;
+      }).join("");
+    }
+
+    evalForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      const fileInput = document.getElementById("audioFile");
+      if (!fileInput.files || !fileInput.files[0]) {
+        showError("Please select an audio file first.");
+        return;
+      }
+      const file = fileInput.files[0];
+      const surah = Number(document.getElementById("surah").value);
+      const userId = document.getElementById("userId").value.trim() || "tier1_ref_cohort";
+      const qariSlot = document.getElementById("qariSlot").value;
+      const qariLabel = document.getElementById("reciterLabel").value.trim();
+      const consent = document.getElementById("consent").checked;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Evaluating...";
+      progressWrap.style.display = "block";
+
+      try {
+        if (evalModeEl.value === "single") {
+          const ayah = Number(document.getElementById("ayah").value);
+          progressText.textContent = `Evaluating Surah ${surah}, Ayah ${ayah}...`;
+          progressFill.style.width = "60%";
+          const { payload, elapsedMs } = await postSingleAyah(surah, ayah, userId, consent, file);
+          progressFill.style.width = "100%";
+          renderSingleResult(payload, qariLabel, elapsedMs);
+          saveAuditEntry({
+            timestamp: new Date().toISOString(),
+            qari_slot: qariSlot,
+            mode: "single",
+            sample_label: qariLabel,
+            cohort_id: userId,
+            surah,
+            ayah,
+            tier1_score: payload.session_score,
+            verdict: Number(payload.session_score ?? 0) >= PASS_THRESHOLD ? "PASSED" : "NEEDS_REVIEW",
+            pace: payload.recitation_pace,
+            t_short_sec: payload.estimated_t_short_sec,
+            latency_ms: elapsedMs,
+          });
+        } else {
+          const startAyah = Number(document.getElementById("startAyah").value);
+          const endAyah = Number(document.getElementById("endAyah").value);
+          if (endAyah < startAyah) {
+            throw new Error("End Ayah must be greater than or equal to Start Ayah.");
+          }
+          const totalAyahs = endAyah - startAyah + 1;
+          const batchResults = [];
+          const tBatchStart = performance.now();
+
+          for (let idx = 0; idx < totalAyahs; idx++) {
+            const currentAyah = startAyah + idx;
+            progressText.textContent = `Evaluating Ayah ${currentAyah} (${idx + 1}/${totalAyahs})...`;
+            progressFill.style.width = `${Math.round(((idx + 1) / totalAyahs) * 100)}%`;
+            try {
+              const { payload, elapsedMs } = await postSingleAyah(surah, currentAyah, userId, consent, file);
+              batchResults.push({ ayah: currentAyah, data: payload, elapsedMs });
+              saveAuditEntry({
+                timestamp: new Date().toISOString(),
+                qari_slot: qariSlot,
+                mode: "surah_range",
+                sample_label: qariLabel,
+                cohort_id: userId,
+                surah,
+                ayah: currentAyah,
+                tier1_score: payload.session_score,
+                verdict: Number(payload.session_score ?? 0) >= PASS_THRESHOLD ? "PASSED" : "NEEDS_REVIEW",
+                pace: payload.recitation_pace,
+                t_short_sec: payload.estimated_t_short_sec,
+                latency_ms: elapsedMs,
+              });
+            } catch (err) {
+              batchResults.push({ ayah: currentAyah, error: err.message });
+            }
+          }
+          const totalElapsedMs = Math.round(performance.now() - tBatchStart);
+          renderBatchSummary(surah, startAyah, endAyah, batchResults, qariLabel, totalElapsedMs);
+        }
+        await loadTelemetry();
+      } catch (err) {
+        showError(err.message || "Unexpected evaluation error.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Run Quality Gate Evaluation";
+        setTimeout(() => { progressWrap.style.display = "none"; progressFill.style.width = "0%"; }, 800);
+      }
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      if (!auditHistory.length) {
+        showError("No evaluation runs recorded in local audit log yet.");
+        return;
+      }
+      const headers = Object.keys(auditHistory[0]);
+      const lines = [
+        headers.join(","),
+        ...auditHistory.map((row) => headers.map((h) => JSON.stringify(row[h] ?? "")).join(",")),
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `quranai_tier1_audit_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("clearAuditBtn").addEventListener("click", () => {
+      auditHistory = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      document.getElementById("kpiAuditCount").textContent = "0";
+      renderQariMatrix();
+    });
+
+    document.getElementById("refreshTelemetryBtn").addEventListener("click", loadTelemetry);
+    loadSavedAudit();
+    loadTelemetry();
+  </script>
+</body>
+</html>
