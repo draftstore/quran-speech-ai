@@ -64,3 +64,4 @@ data/reference/
 .env
 
 data_lake/
+datasets/
