@@ -1,17 +1,19 @@
 from __future__ import annotations
 
-import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
+import tempfile
 from typing import Any
+import uuid
 
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 import librosa  # type: ignore[import-untyped]
 import torch  # type: ignore[import-untyped]
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor  # type: ignore[import-untyped]
 
 from src.ctc_forced_aligner import align_ayah_words_from_log_probs
 from src.juz30_coaching_pipeline import Juz30CoachingPipeline
+from src.storage_adapter import capture_recitation_async, get_telemetry_summary
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
 ROOT = Path("D:/QuranAI")
@@ -60,11 +62,19 @@ def health_check() -> dict[str, Any]:
     }
 
 
+@app.get("/v1/telemetry/summary")
+def telemetry_summary(recent_limit: int = 10) -> dict[str, Any]:
+    return get_telemetry_summary(recent_limit=recent_limit)
+
+
 @app.post("/v1/evaluate")
 async def evaluate_recitation(
+    background_tasks: BackgroundTasks,
     surah: int = Form(..., ge=78, le=114),
     ayah: int = Form(..., ge=1),
     audio: UploadFile = File(...),
+    user_id: str = Form("anonymous"),
+    consent_for_training: bool = Form(True),
 ) -> dict[str, Any]:
     verses = _STATE.get("verses", {})
     if (surah, ayah) not in verses:
@@ -75,6 +85,7 @@ async def evaluate_recitation(
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
 
+    session_id = uuid.uuid4().hex
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
         tmp.write(content)
         tmp_path = Path(tmp.name)
@@ -106,7 +117,24 @@ async def evaluate_recitation(
             aligned_words=aligned["aligned_words"],
             short_vowel_durations_sec=aligned["short_vowel_durations_sec"],
         )
+
+        overall_score = float(report.get("overall_score", report.get("score", 0.0)))
+        rule_evaluations = list(report.get("rule_evaluations", report.get("word_evaluations", [])))
+        background_tasks.add_task(
+            capture_recitation_async,
+            audio_bytes=content,
+            input_suffix=suffix,
+            surah=surah,
+            ayah=ayah,
+            overall_score=overall_score,
+            rule_evaluations=rule_evaluations,
+            session_id=session_id,
+            raw_user_id=user_id,
+            consent_for_training=consent_for_training,
+        )
+
         return {
+            "session_id": session_id,
             "surah": surah,
             "ayah": ayah,
             "ayah_text_uthmani": verses[(surah, ayah)],
