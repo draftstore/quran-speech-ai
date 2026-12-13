@@ -6,6 +6,7 @@ import tempfile
 from typing import Any
 import uuid
 
+from fastapi.responses import FileResponse
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 import librosa  # type: ignore[import-untyped]
 import torch  # type: ignore[import-untyped]
@@ -142,3 +143,14 @@ async def evaluate_recitation(
         }
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+DASHBOARD_FILE = Path(__file__).resolve().parent.parent / "web" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def serve_dashboard() -> FileResponse:
+    """Serve the interactive QuranAI quality gate and benchmark workbench."""
+    if not DASHBOARD_FILE.is_file():
+        raise HTTPException(status_code=404, detail="Dashboard UI not found.")
+    return FileResponse(DASHBOARD_FILE, media_type="text/html; charset=utf-8")

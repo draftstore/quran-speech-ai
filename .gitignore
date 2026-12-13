@@ -2,9 +2,9 @@
 venv/
 .venv/
 env/
-.env
+env
 audio_cache/
-.env
+env
 audio_cache/
 recordings/
 
@@ -22,8 +22,8 @@ build/
 .ipynb_checkpoints/
 
 # Secrets & Local Environment
-.env
-.env.local
+env
+env.local
 
 # Large Data, Audio, Models, Logs & Temp Files
 processed/
