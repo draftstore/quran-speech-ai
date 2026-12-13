@@ -144,7 +144,7 @@ def segment_surah_ctc(
     processor: Any,
     sr: int = 16000,
     include_bismillah: bool | None = None,
-    pad_sec: float = 0.08,
+    pad_sec: float = 0.22,
 ) -> list[AlignedAyahSegment]:
     if len(ayah_numbers) != len(ayah_texts) or not ayah_numbers:
         raise ValueError("ayah_numbers and ayah_texts must be non-empty and equal length.")
@@ -205,18 +205,31 @@ def segment_surah_ctc(
 
     token_frames = _viterbi_align_tokens(log_probs, all_tokens, blank_id=blank_id)
     sec_per_frame = total_sec / float(t_steps)
+    n_ayahs = len(ayah_numbers)
+
+    raw_starts = [token_frames[s_i] * sec_per_frame for (s_i, _) in ayah_token_spans]
+    raw_ends = [
+        min(total_sec, (token_frames[e_i] + 1) * sec_per_frame) for (_, e_i) in ayah_token_spans
+    ]
 
     segments: list[AlignedAyahSegment] = []
-    for idx, (ayah_num, (t_start_i, t_end_i)) in enumerate(zip(ayah_numbers, ayah_token_spans)):
-        raw_start = token_frames[t_start_i] * sec_per_frame
-        if idx + 1 < len(ayah_token_spans):
-            next_start_i = ayah_token_spans[idx + 1][0]
-            raw_end = token_frames[next_start_i] * sec_per_frame
+    for idx, ayah_num in enumerate(ayah_numbers):
+        if idx == 0:
+            s_sec = max(0.0, raw_starts[0] - 0.35) if ayah_token_spans[0][0] > 0 else 0.0
         else:
-            raw_end = total_sec
+            s_sec = 0.5 * (raw_ends[idx - 1] + raw_starts[idx])
 
-        s_sec = max(0.0, raw_start - pad_sec)
-        e_sec = min(total_sec, max(s_sec + 0.25, raw_end + pad_sec))
+        if idx > 0:
+            s_sec = max(0.0, s_sec - 0.14)
+
+        if idx + 1 < n_ayahs:
+            e_sec = 0.5 * (raw_ends[idx] + raw_starts[idx + 1]) + pad_sec
+        else:
+            e_sec = total_sec
+
+        min_dur = min(0.85, total_sec) if n_ayahs > 1 else total_sec
+        s_sec = max(0.0, min(s_sec, max(0.0, total_sec - min_dur)))
+        e_sec = min(total_sec, max(s_sec + min_dur, e_sec))
         s_samp = int(round(s_sec * sr))
         e_samp = int(round(e_sec * sr))
         segments.append(

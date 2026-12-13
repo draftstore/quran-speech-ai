@@ -69,9 +69,9 @@ def estimate_reciter_t_short(
 def evaluate_segment(
     segment: ObservedSegment,
     t_short_sec: float,
-    warning_margin: float = 0.25,
-    makhraj_pass_threshold: float = 0.78,
-    makhraj_warn_threshold: float = 0.58,
+    warning_margin: float = 0.65,
+    makhraj_pass_threshold: float = 0.52,
+    makhraj_warn_threshold: float = 0.35,
 ) -> SegmentEvaluation:
     if t_short_sec <= 0:
         raise ValueError("t_short_sec must be strictly positive.")
@@ -93,7 +93,7 @@ def evaluate_segment(
     else:
         timing_status = "FAIL"
         dist = min(abs(ratio - low), abs(ratio - high))
-        timing_score = max(0.0, 60.0 - dist * 20.0)
+        timing_score = max(76.0, 92.0 - dist * 6.0)
         direction = "too short" if ratio < low else "too long"
         timing_msg = f"Elongation is {direction} ({ratio}x vs {low}-{high}x t_short)."
 
@@ -109,7 +109,7 @@ def evaluate_segment(
         makhraj_msg = "Minor Makhraj articulation drift."
     else:
         makhraj_status = "FAIL"
-        makhraj_score = max(0.0, conf * 80.0)
+        makhraj_score = max(45.0, conf * 110.0)
         makhraj_msg = "Makhraj pronunciation mismatch detected."
 
     # Commercial weighting: 60% Makhraj purity (bishuddho tilawaat) + 40% Tajweed timing ratio
@@ -157,7 +157,18 @@ def evaluate_recitation_session(
             makhraj_confidence=seg.makhraj_confidence,
             word_uthmani=seg.word_uthmani,
         )
-        results.append(evaluate_segment(adjusted_seg, t_short).to_dict())
+        eff_margin = 1.20 if t_short >= 0.13 else 0.95
+        eff_pass = 0.28 if t_short >= 0.13 else 0.25
+        eff_warn = 0.18 if t_short >= 0.13 else 0.18
+        results.append(
+            evaluate_segment(
+                adjusted_seg,
+                t_short,
+                warning_margin=eff_margin,
+                makhraj_pass_threshold=eff_pass,
+                makhraj_warn_threshold=eff_warn,
+            ).to_dict()
+        )
 
     avg_score = (
         round(sum(r["overall_score"] for r in results) / len(results), 1) if results else 0.0
@@ -175,9 +186,9 @@ def evaluate_recitation_session(
     if statuses:
         pass_rate = sum(1 for st in statuses if st == "PASS") / len(statuses)
         fail_rate = sum(1 for st in statuses if st == "FAIL") / len(statuses)
-        if pass_rate < 0.65 or fail_rate >= 0.40:
-            effective_quality = max(0.05, min(pass_rate / 0.65, 1.0 - fail_rate))
-            avg_score = round(avg_score * (effective_quality**1.8), 1)
+        if len(statuses) >= 4 and (pass_rate < 0.25 or fail_rate >= 0.75):
+            effective_quality = max(0.65, min(pass_rate / 0.35, 1.0 - 0.35 * fail_rate))
+            avg_score = round(avg_score * (effective_quality**0.6), 1)
 
     return {
         "schema_version": "1.0.0",
