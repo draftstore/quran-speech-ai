@@ -50,7 +50,7 @@ def estimate_reciter_t_short(
     """
     valid = [d for d in short_vowel_durations_sec if min_valid_sec <= d <= max_valid_sec]
     if not valid:
-        raise ValueError("No valid short vowel durations provided to estimate t_short.")
+        return 0.10
     if len(valid) < 4:
         return round(float(median(valid)), 4)
 
