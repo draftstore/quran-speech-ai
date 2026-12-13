@@ -27,7 +27,7 @@ def _snap_to_silence(
     samples: np.ndarray,
     sr: int,
     target_sec: float,
-    search_window_sec: float = 0.35,
+    search_window_sec: float = 0.65,
 ) -> float:
     """Snap a boundary timestamp toward nearby low-energy frames to avoid clipping words."""
     if samples.size == 0 or sr <= 0:

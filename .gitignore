@@ -62,3 +62,5 @@ data/processed/
 data/reference/
 
 .env
+
+data_lake/

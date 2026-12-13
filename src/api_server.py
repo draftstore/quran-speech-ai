@@ -163,6 +163,7 @@ def _evaluate_waveform_on_ayah(
     surah: int,
     ayah: int,
     verse_text: str,
+    word_rules: dict[int, str] | None = None,
 ) -> dict[str, Any]:
     """Run CTC forced alignment and recitation evaluation on a 16kHz ayah waveform."""
     import numpy as np
@@ -185,6 +186,7 @@ def _evaluate_waveform_on_ayah(
         frame_duration_sec=frame_sec,
         surah=surah,
         ayah=ayah,
+        word_rules=word_rules,
     )
     report = _STATE["pipeline"].evaluate_aligned_recitation(
         aligned_words=aligned["aligned_words"],
@@ -247,12 +249,26 @@ async def evaluate_surah_segmented(
         )
         ayah_results: list[dict[str, Any]] = []
         for seg in segments:
+            verse_word_count = len([w for w in ayah_texts[seg.ayah].split() if w.strip()])
+            ayah_word_rules: dict[int, str] = {}
+            pipeline_obj = _STATE.get("pipeline")
+            if pipeline_obj is not None and hasattr(pipeline_obj, "get_word_rules"):
+                for w_idx in range(1, verse_word_count + 1):
+                    w_rules = pipeline_obj.get_word_rules(surah, seg.ayah, w_idx)
+                    if w_rules:
+                        non_base_r = [
+                            r["rule_id"] for r in w_rules if r.get("rule_id") != "HARAKAAT_BASE"
+                        ]
+                        ayah_word_rules[w_idx] = (
+                            non_base_r[0] if non_base_r else str(w_rules[0].get("rule_id", ""))
+                        )
             eval_res = _evaluate_waveform_on_ayah(
                 waveform_16k=seg.audio_16k,
                 sr=16000,
                 surah=surah,
                 ayah=seg.ayah,
                 verse_text=ayah_texts[seg.ayah],
+                word_rules=ayah_word_rules or None,
             )
             overall_score = float(eval_res.get("overall_score", eval_res.get("score", 0.0)))
             rule_evaluations = list(
