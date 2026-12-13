@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet" />
   <title>QuranAI — Institutional Tajweed & Makhraj Quality Gate</title>
   <style>
     :root {
@@ -77,9 +80,35 @@
     .verdict-title { font-size: 15px; font-weight: 700; }
     .verdict-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .arabic-ayah {
-      font-size: 26px; line-height: 1.8; text-align: right; direction: rtl;
-      padding: 14px 16px; border-radius: 12px; background: var(--panel-2);
-      border: 1px solid var(--border); margin-bottom: 14px;
+      font-family: "Aref Ruqaa", "Amiri Quran", serif;
+      font-size: 30px; line-height: 2.15; text-align: right; direction: rtl;
+      padding: 16px 18px; border-radius: 14px;
+      background: linear-gradient(180deg, rgba(19, 31, 53, 0.96), rgba(11, 18, 32, 0.96));
+      border: 1px solid rgba(251, 191, 36, 0.22); margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .ayah-chip {
+      display: inline; padding: 3px 8px; border-radius: 8px; cursor: pointer;
+      color: #e2f1ff; background: transparent;
+      transition: color 0.45s ease, background-color 0.65s ease, box-shadow 0.45s ease, opacity 0.45s ease;
+    }
+    .ayah-chip.is-next {
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.10);
+    }
+    .ayah-chip.is-reciting {
+      color: #fef08a;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.34), rgba(251, 191, 36, 0.16));
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.45), 0 4px 18px rgba(245, 158, 11, 0.22);
+      transition: color 0.8s ease, background-color 1.2s ease, box-shadow 0.8s ease, opacity 0.8s ease;
+    }
+    .ayah-chip.is-done {
+      color: #8c96a6;
+      background: rgba(148, 163, 184, 0.08);
+      opacity: 0.72;
+    }
+    .ayah-sep {
+      color: #d97706; margin: 0 6px; font-family: "Amiri Quran", serif; font-size: 24px;
     }
     audio { width: 100%; margin-bottom: 14px; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -432,6 +461,110 @@
       }).join("");
     }
 
+    let ayahHighlightTimer = null;
+
+    function applyAyahStateClasses(activeIdx) {
+      const container = document.getElementById("ayahText");
+      if (!container) return;
+      const chips = container.querySelectorAll(".ayah-chip[data-ayah-idx]");
+      if (!chips.length) return;
+      chips.forEach((chip, idx) => {
+        chip.classList.remove("is-reciting", "is-done", "is-next");
+        if (idx < activeIdx) {
+          chip.classList.add("is-done");
+        } else if (idx === activeIdx) {
+          chip.classList.add("is-reciting");
+        } else if (idx === activeIdx + 1) {
+          chip.classList.add("is-next");
+        }
+      });
+    }
+
+    function renderInteractiveAyahPassage(validItems) {
+      const container = document.getElementById("ayahText");
+      if (ayahHighlightTimer) {
+        clearInterval(ayahHighlightTimer);
+        ayahHighlightTimer = null;
+      }
+      if (!validItems.length) {
+        container.textContent = "—";
+        return;
+      }
+
+      const slices = validItems.map((r, idx) => {
+        const text = (r.data.ayah_text_uthmani || "").trim();
+        const startSec = Number(r.data.start_sec);
+        const endSec = Number(r.data.end_sec);
+        const hasRange = Number.isFinite(startSec) && Number.isFinite(endSec) && endSec > startSec;
+        const durMs = hasRange ? Math.max(900, Math.min(8000, Math.round((endSec - startSec) * 1000))) : 2200;
+        return { idx, text, hasRange, startSec, endSec, durMs };
+      });
+
+      container.innerHTML = slices.map((s, i) => {
+        const sep = i < slices.length - 1 ? '<span class="ayah-sep">۝</span>' : "";
+        return `<span class="ayah-chip" data-ayah-idx="${s.idx}">${s.text}</span>${sep}`;
+      }).join("");
+
+      const chips = container.querySelectorAll(".ayah-chip[data-ayah-idx]");
+      chips.forEach((chip, idx) => {
+        chip.addEventListener("click", () => {
+          if (ayahHighlightTimer) {
+            clearInterval(ayahHighlightTimer);
+            ayahHighlightTimer = null;
+          }
+          applyAyahStateClasses(idx);
+          const audioEl = document.querySelector("audio");
+          if (audioEl && slices[idx] && slices[idx].hasRange) {
+            audioEl.currentTime = slices[idx].startSec;
+            audioEl.play().catch(() => {});
+          }
+        });
+      });
+
+      const audioEl = document.querySelector("audio");
+      const hasTimedSlices = slices.some((s) => s.hasRange);
+
+      if (audioEl && hasTimedSlices) {
+        const onTimeUpdate = () => {
+          const t = audioEl.currentTime || 0;
+          let active = -1;
+          for (let i = 0; i < slices.length; i++) {
+            if (slices[i].hasRange && t >= slices[i].startSec && t < slices[i].endSec) {
+              active = i;
+              break;
+            }
+          }
+          if (active === -1) {
+            const lastPassed = slices.map((s, i) => (s.hasRange && t >= s.endSec ? i : -1)).filter((x) => x >= 0);
+            if (lastPassed.length && lastPassed[lastPassed.length - 1] < slices.length - 1) {
+              active = lastPassed[lastPassed.length - 1] + 1;
+            } else if (lastPassed.length === slices.length) {
+              active = slices.length;
+            }
+          }
+          if (active >= 0) {
+            applyAyahStateClasses(active);
+          }
+        };
+        audioEl.removeEventListener("timeupdate", audioEl._quranAiTimeHandler || (() => {}));
+        audioEl._quranAiTimeHandler = onTimeUpdate;
+        audioEl.addEventListener("timeupdate", onTimeUpdate);
+      }
+
+      let currentStep = 0;
+      applyAyahStateClasses(0);
+      ayahHighlightTimer = setInterval(() => {
+        currentStep += 1;
+        if (currentStep >= slices.length) {
+          applyAyahStateClasses(slices.length);
+          clearInterval(ayahHighlightTimer);
+          ayahHighlightTimer = null;
+          return;
+        }
+        applyAyahStateClasses(currentStep);
+      }, slices[0]?.durMs || 2000);
+    }
+
     function renderBatchSummary(surah, startAyah, endAyah, results, qariLabel, totalElapsedMs) {
       const valid = results.filter((r) => !r.error);
       const avgScore = valid.length
@@ -452,7 +585,7 @@
       document.getElementById("resultMeta").textContent =
         `Surah ${surah}, Ayahs ${startAyah}–${endAyah} • ${valid.length}/${results.length} Lines Evaluated • ${totalElapsedMs} ms`;
       document.getElementById("resultQariTag").textContent = qariLabel ? `Sample: ${qariLabel}` : "";
-      document.getElementById("ayahText").textContent = valid.map((r) => r.data.ayah_text_uthmani || "").filter(Boolean).join(" ۝ ");
+      renderInteractiveAyahPassage(valid);
 
       const tbody = document.getElementById("segmentsBody");
       tbody.innerHTML = results.map((item, idx) => {
