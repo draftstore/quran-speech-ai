@@ -70,8 +70,8 @@ def evaluate_segment(
     segment: ObservedSegment,
     t_short_sec: float,
     warning_margin: float = 0.25,
-    makhraj_pass_threshold: float = 0.85,
-    makhraj_warn_threshold: float = 0.65,
+    makhraj_pass_threshold: float = 0.78,
+    makhraj_warn_threshold: float = 0.58,
 ) -> SegmentEvaluation:
     if t_short_sec <= 0:
         raise ValueError("t_short_sec must be strictly positive.")

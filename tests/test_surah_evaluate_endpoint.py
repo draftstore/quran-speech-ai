@@ -41,6 +41,7 @@ def test_evaluate_surah_segmented_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_
         surah: int,
         ayah: int,
         verse_text: str,
+        word_rules: dict[int, str] | None = None,
     ) -> dict:
         return {
             "surah": surah,
