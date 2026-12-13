@@ -291,9 +291,11 @@ def crawl_sequential(
         )
         context.route(
             "**/*",
-            lambda route: route.abort()
-            if route.request.resource_type in {"image", "media", "font", "stylesheet"}
-            else route.continue_(),
+            lambda route: (
+                route.abort()
+                if route.request.resource_type in {"image", "media", "font", "stylesheet"}
+                else route.continue_()
+            ),
         )
         page = context.new_page()
         surah_urls = discover_surah_urls(page, start_surah, end_surah)

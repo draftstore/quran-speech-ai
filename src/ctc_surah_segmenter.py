@@ -39,13 +39,13 @@ def normalize_arabic_for_ctc(text: str) -> str:
     return " ".join(cleaned.split())
 
 
-def _viterbi_align_tokens(
+def _viterbi_align_with_score(
     log_probs: np.ndarray, token_ids: list[int], blank_id: int = 0
-) -> list[int]:
+) -> tuple[list[tuple[int, int]], float]:
     t_steps, _ = log_probs.shape
     n_tok = len(token_ids)
     if n_tok == 0 or t_steps == 0:
-        return []
+        return [], -1e9
 
     ext = [blank_id]
     for tid in token_ids:
@@ -85,21 +85,35 @@ def _viterbi_align_tokens(
         dp[t] = best_prev + emit
         back[t] = best_idx
 
-    state = s_len - 1 if dp[t_steps - 1, s_len - 1] >= dp[t_steps - 1, s_len - 2] else s_len - 2
+    if dp[t_steps - 1, s_len - 1] >= dp[t_steps - 1, s_len - 2]:
+        state = s_len - 1
+        best_score = float(dp[t_steps - 1, s_len - 1])
+    else:
+        state = s_len - 2
+        best_score = float(dp[t_steps - 1, s_len - 2])
+
     path = [0] * t_steps
     for t in range(t_steps - 1, -1, -1):
         path[t] = state
         state = int(back[t, state])
 
-    token_frames: list[int] = []
+    token_spans: list[tuple[int, int]] = []
     for k in range(n_tok):
         target_state = 2 * k + 1
         frames = [t for t, st in enumerate(path) if st == target_state]
         if frames:
-            token_frames.append(frames[0])
+            token_spans.append((frames[0], frames[-1]))
         else:
-            token_frames.append(token_frames[-1] if token_frames else 0)
-    return token_frames
+            prev_end = token_spans[-1][1] if token_spans else 0
+            token_spans.append((prev_end, prev_end))
+    return token_spans, best_score
+
+
+def _viterbi_align_tokens(
+    log_probs: np.ndarray, token_ids: list[int], blank_id: int = 0
+) -> list[int]:
+    spans, _ = _viterbi_align_with_score(log_probs, token_ids, blank_id=blank_id)
+    return [s for (s, _) in spans]
 
 
 def _compute_log_probs_chunked(
@@ -161,9 +175,6 @@ def segment_surah_ctc(
             )
         ]
 
-    if include_bismillah is None:
-        include_bismillah = surah not in (1, 9) and int(ayah_numbers[0]) == 1
-
     vocab = processor.tokenizer.get_vocab()
     blank_id = int(getattr(processor.tokenizer, "pad_token_id", 0) or 0)
     space_id = vocab.get("|", vocab.get(" ", None))
@@ -184,39 +195,56 @@ def segment_surah_ctc(
     if t_steps == 0:
         raise RuntimeError("Empty CTC emissions for surah audio.")
 
-    all_tokens: list[int] = []
-    ayah_token_spans: list[tuple[int, int]] = []
-
-    if include_bismillah:
-        bism_ids = _encode(BISMILLAH_NORM)
-        if bism_ids:
-            all_tokens.extend(bism_ids)
+    def _build_tokens(with_bism: bool) -> tuple[list[int], list[tuple[int, int]]]:
+        toks: list[int] = []
+        spans: list[tuple[int, int]] = []
+        if with_bism:
+            bism_ids = _encode(BISMILLAH_NORM)
+            if bism_ids:
+                toks.extend(bism_ids)
+                if space_id is not None:
+                    toks.append(int(space_id))
+        for text in ayah_texts:
+            s_i = len(toks)
+            toks.extend(_encode(text))
+            e_i = max(s_i, len(toks) - 1)
+            spans.append((s_i, e_i))
             if space_id is not None:
-                all_tokens.append(int(space_id))
+                toks.append(int(space_id))
+        return toks, spans
 
-    for text in ayah_texts:
-        start_idx = len(all_tokens)
-        ids = _encode(text)
-        all_tokens.extend(ids)
-        end_idx = max(start_idx, len(all_tokens) - 1)
-        ayah_token_spans.append((start_idx, end_idx))
-        if space_id is not None:
-            all_tokens.append(int(space_id))
+    if include_bismillah is None and surah not in (1, 9) and int(ayah_numbers[0]) == 1:
+        toks_no, spans_no = _build_tokens(False)
+        frames_no, score_no = _viterbi_align_with_score(log_probs, toks_no, blank_id=blank_id)
+        toks_yes, spans_yes = _build_tokens(True)
+        frames_yes, score_yes = _viterbi_align_with_score(log_probs, toks_yes, blank_id=blank_id)
+        if score_yes > score_no:
+            token_spans, ayah_token_spans = frames_yes, spans_yes
+        else:
+            token_spans, ayah_token_spans = frames_no, spans_no
+    else:
+        toks, ayah_token_spans = _build_tokens(bool(include_bismillah))
+        token_spans, _ = _viterbi_align_with_score(log_probs, toks, blank_id=blank_id)
 
-    token_frames = _viterbi_align_tokens(log_probs, all_tokens, blank_id=blank_id)
     sec_per_frame = total_sec / float(t_steps)
+    n_ayahs = len(ayah_numbers)
+    starts = [token_spans[s_i][0] * sec_per_frame for (s_i, _) in ayah_token_spans]
+    ends = [(token_spans[e_i][1] + 1) * sec_per_frame for (_, e_i) in ayah_token_spans]
 
     segments: list[AlignedAyahSegment] = []
-    for idx, (ayah_num, (t_start_i, t_end_i)) in enumerate(zip(ayah_numbers, ayah_token_spans)):
-        raw_start = token_frames[t_start_i] * sec_per_frame
-        if idx + 1 < len(ayah_token_spans):
-            next_start_i = ayah_token_spans[idx + 1][0]
-            raw_end = token_frames[next_start_i] * sec_per_frame
+    for idx, ayah_num in enumerate(ayah_numbers):
+        if idx == 0:
+            s_sec = max(0.0, starts[0] - 0.35) if ayah_token_spans[0][0] > 0 else 0.0
         else:
-            raw_end = total_sec
+            s_sec = 0.5 * (ends[idx - 1] + starts[idx])
 
-        s_sec = max(0.0, raw_start - pad_sec)
-        e_sec = min(total_sec, max(s_sec + 0.25, raw_end + pad_sec))
+        if idx + 1 < n_ayahs:
+            e_sec = 0.5 * (ends[idx] + starts[idx + 1]) + pad_sec
+        else:
+            e_sec = total_sec
+
+        s_sec = max(0.0, min(s_sec, total_sec - 0.1))
+        e_sec = min(total_sec, max(s_sec + 0.35, e_sec))
         s_samp = int(round(s_sec * sr))
         e_samp = int(round(e_sec * sr))
         segments.append(
