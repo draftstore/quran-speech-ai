@@ -16,6 +16,7 @@ from src.ctc_forced_aligner import align_ayah_words_from_log_probs
 from src.juz30_coaching_pipeline import Juz30CoachingPipeline
 from src.storage_adapter import capture_recitation_async, get_telemetry_summary
 from src.tajweed_grammar_mapper import parse_uthmani_verses
+import numpy as np
 
 ROOT = Path("D:/QuranAI")
 MODEL_ID = "TBOGamer22/wav2vec2-quran-phonetics"
@@ -154,3 +155,150 @@ def serve_dashboard() -> FileResponse:
     if not DASHBOARD_FILE.is_file():
         raise HTTPException(status_code=404, detail="Dashboard UI not found.")
     return FileResponse(DASHBOARD_FILE, media_type="text/html; charset=utf-8")
+
+
+def _evaluate_waveform_on_ayah(
+    waveform_16k: np.ndarray,
+    sr: int,
+    surah: int,
+    ayah: int,
+    verse_text: str,
+) -> dict[str, Any]:
+    """Run CTC forced alignment and recitation evaluation on a 16kHz ayah waveform."""
+    import numpy as np
+
+    wav = np.asarray(waveform_16k, dtype=np.float32)
+    processor = _STATE["processor"]
+    model = _STATE["model"]
+    device = _STATE["device"]
+    inputs = processor(wav, sampling_rate=sr, return_tensors="pt", padding=True)
+    with torch.no_grad():
+        logits = model(inputs.input_values.to(device)).logits[0]
+        log_probs = torch.log_softmax(logits, dim=-1).cpu().tolist()
+    frame_sec = len(wav) / sr / max(len(log_probs), 1)
+    words = [w for w in verse_text.split() if w.strip()]
+    aligned = align_ayah_words_from_log_probs(
+        log_probs=log_probs,
+        uthmani_words=words,
+        vocab=_STATE["vocab"],
+        blank_id=_STATE["blank_id"],
+        frame_duration_sec=frame_sec,
+        surah=surah,
+        ayah=ayah,
+    )
+    report = _STATE["pipeline"].evaluate_aligned_recitation(
+        aligned_words=aligned["aligned_words"],
+        short_vowel_durations_sec=aligned["short_vowel_durations_sec"],
+    )
+    return {
+        "surah": surah,
+        "ayah": ayah,
+        "ayah_text_uthmani": verse_text,
+        **report,
+    }
+
+
+@app.post("/v1/evaluate/surah")
+async def evaluate_surah_segmented(
+    background_tasks: BackgroundTasks,
+    surah: int = Form(..., ge=78, le=114),
+    start_ayah: int = Form(1, ge=1),
+    end_ayah: int | None = Form(None, ge=1),
+    audio: UploadFile = File(...),
+    user_id: str = Form("anonymous"),
+    consent_for_training: bool = Form(True),
+) -> dict[str, Any]:
+    """Slice a full-surah or ayah-range audio file into per-ayah segments and evaluate each."""
+    from src.surah_segmenter import slice_surah_audio_by_ayahs
+
+    verses = _STATE.get("verses", {})
+    surah_ayahs = sorted(a for (s, a) in verses if s == surah)
+    if not surah_ayahs:
+        raise HTTPException(status_code=404, detail=f"Surah {surah} not found in Juz 30.")
+
+    resolved_end = surah_ayahs[-1] if end_ayah is None else end_ayah
+    if start_ayah > resolved_end:
+        raise HTTPException(status_code=400, detail="start_ayah must not exceed end_ayah.")
+
+    selected_ayahs = [a for a in surah_ayahs if start_ayah <= a <= resolved_end]
+    if not selected_ayahs:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No verses found for surah {surah} in range {start_ayah}..{resolved_end}.",
+        )
+
+    suffix = Path(audio.filename or "audio.mp3").suffix or ".mp3"
+    content = await audio.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+
+    session_id = uuid.uuid4().hex
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(content)
+        tmp_path = Path(tmp.name)
+
+    try:
+        ayah_texts = {a: verses[(surah, a)] for a in selected_ayahs}
+        segments = slice_surah_audio_by_ayahs(
+            audio_path=tmp_path,
+            surah=surah,
+            ayah_texts=ayah_texts,
+            sample_rate=16000,
+        )
+        ayah_results: list[dict[str, Any]] = []
+        for seg in segments:
+            eval_res = _evaluate_waveform_on_ayah(
+                waveform_16k=seg.audio_16k,
+                sr=16000,
+                surah=surah,
+                ayah=seg.ayah,
+                verse_text=ayah_texts[seg.ayah],
+            )
+            overall_score = float(eval_res.get("overall_score", eval_res.get("score", 0.0)))
+            rule_evaluations = list(
+                eval_res.get("rule_evaluations", eval_res.get("word_evaluations", []))
+            )
+            if consent_for_training and seg.audio_16k.size > 0:
+                import io
+                import soundfile as sf
+
+                buf = io.BytesIO()
+                sf.write(buf, seg.audio_16k, 16000, format="WAV")
+                background_tasks.add_task(
+                    capture_recitation_async,
+                    audio_bytes=buf.getvalue(),
+                    input_suffix=".wav",
+                    surah=surah,
+                    ayah=seg.ayah,
+                    overall_score=overall_score,
+                    rule_evaluations=rule_evaluations,
+                    session_id=session_id,
+                    raw_user_id=user_id,
+                    consent_for_training=consent_for_training,
+                )
+            ayah_results.append(
+                {
+                    **eval_res,
+                    "start_sec": seg.start_sec,
+                    "end_sec": seg.end_sec,
+                    "duration_sec": seg.duration_sec,
+                    "segmentation_method": seg.method,
+                }
+            )
+
+        avg_score = round(
+            sum(float(r.get("overall_score", r.get("score", 0.0))) for r in ayah_results)
+            / max(len(ayah_results), 1),
+            2,
+        )
+        return {
+            "session_id": session_id,
+            "surah": surah,
+            "start_ayah": selected_ayahs[0],
+            "end_ayah": selected_ayahs[-1],
+            "ayah_count": len(ayah_results),
+            "average_score": avg_score,
+            "results": ayah_results,
+        }
+    finally:
+        tmp_path.unlink(missing_ok=True)
