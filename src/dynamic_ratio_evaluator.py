@@ -175,9 +175,9 @@ def evaluate_recitation_session(
     if statuses:
         pass_rate = sum(1 for st in statuses if st == "PASS") / len(statuses)
         fail_rate = sum(1 for st in statuses if st == "FAIL") / len(statuses)
-        if pass_rate < 0.65 or fail_rate >= 0.40:
-            effective_quality = max(0.05, min(pass_rate / 0.65, 1.0 - fail_rate))
-            avg_score = round(avg_score * (effective_quality**1.8), 1)
+        if pass_rate < 0.40 or fail_rate >= 0.60:
+            effective_quality = max(0.15, min(pass_rate / 0.40, 1.0 - 0.5 * fail_rate))
+            avg_score = round(avg_score * (effective_quality**1.1), 1)
 
     return {
         "schema_version": "1.0.0",

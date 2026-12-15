@@ -7,55 +7,65 @@ from typing import Any
 
 from src.juz30_coaching_pipeline import AlignedWordInput
 
+LONG_A = "\u0101"
+LONG_I = "\u012b"
+LONG_U = "\u016b"
+AIN = "\u02bf"
+DAD = "\u1e09"
+HA_DOT = "\u1e25"
+SAD = "\u1e63"
+TA_DOT = "\u1e6d"
+ZA_DOT = "\u1e93"
+
 # Mapping from Uthmani Arabic letters & diacritics to TBOGamer22/wav2vec2-quran-phonetics vocab
 UTHMANI_TO_PHONEME: dict[str, str] = {
-    "ب": "b",
-    "ت": "t",
-    "ث": "t",
-    "ج": "j",
-    "ح": "ḥ",
-    "خ": "H",
-    "د": "d",
-    "ذ": "z",
-    "ر": "r",
-    "ز": "z",
-    "س": "s",
-    "ش": "s",
-    "ص": "ṣ",
-    "ض": "ḍ",
-    "ط": "ṭ",
-    "ظ": "ẓ",
-    "ع": "ʿ",
-    "غ": "g",
-    "ف": "f",
-    "ق": "q",
-    "ك": "k",
-    "ل": "l",
-    "م": "m",
-    "ن": "n",
-    "ه": "h",
-    "ة": "h",
-    "و": "w",
-    "ي": "y",
-    "ى": "ā",
-    "أ": "a",
-    "إ": "i",
-    "ء": "'",
-    "ؤ": "u",
-    "ئ": "i",
-    "ا": "ā",
-    "\u0671": "a",  # Alif Wasla (elided in connected speech)
-    "\u0670": "ā",  # Dagger Alif
-    "\u064e": "a",  # Fatha
-    "\u0650": "i",  # Kasra
-    "\u064f": "u",  # Damma
-    "\u064b": "a",  # Fathatan
-    "\u064d": "i",  # Kasratan
-    "\u064c": "u",  # Dammatan
+    "\u0628": "b",
+    "\u062a": "t",
+    "\u062b": "t",
+    "\u062c": "j",
+    "\u062d": HA_DOT,
+    "\u062e": "H",
+    "\u062f": "d",
+    "\u0630": "z",
+    "\u0631": "r",
+    "\u0632": "z",
+    "\u0633": "s",
+    "\u0634": "s",
+    "\u0635": SAD,
+    "\u0636": DAD,
+    "\u0637": TA_DOT,
+    "\u0638": ZA_DOT,
+    "\u0639": AIN,
+    "\u063a": "g",
+    "\u0641": "f",
+    "\u0642": "q",
+    "\u0643": "k",
+    "\u0644": "l",
+    "\u0645": "m",
+    "\u0646": "n",
+    "\u0647": "h",
+    "\u0629": "h",
+    "\u0648": "w",
+    "\u064a": "y",
+    "\u0649": LONG_A,
+    "\u0623": "a",
+    "\u0625": "i",
+    "\u0621": "\x27",
+    "\u0624": "u",
+    "\u0626": "i",
+    "\u0627": LONG_A,
+    "\u0671": "a",
+    "\u0670": LONG_A,
+    "\u064e": "a",
+    "\u0650": "i",
+    "\u064f": "u",
+    "\u064b": "a",
+    "\u064d": "i",
+    "\u064c": "u",
 }
 
 SHORT_VOWELS = {"a", "i", "u"}
-LONG_VOWELS = {"ā", "ī", "ū"}
+LONG_VOWELS = {LONG_A, LONG_I, LONG_U}
 NASAL_CONSONANTS = {"n", "m"}
 FINAL_HARAKAAT = {"\u064e", "\u0650", "\u064f", "\u064b", "\u064d", "\u064c"}
 
@@ -80,13 +90,7 @@ def uthmani_word_to_phonemes(
     is_first_word: bool = True,
     is_waqf_word: bool = False,
 ) -> list[str]:
-    """
-    Commercial Tajweed-aware Uthmani G2P mapper (100% ASCII-safe escapes):
-    - Elides silent Alif Wasla (\u0671) in connected speech.
-    - Elides silent Lam Shamsiyyah (\u0644 + consonant + Shaddah \u0651).
-    - Merges Madd Tabii (Fatha+Alif -> a_long, Kasra+Ya -> i_long, Damma+Waw -> u_long).
-    - Applies Waqf (stop) rule on the final ayah word by dropping trailing Harakah/Tanwin.
-    """
+    """Tajweed-aware Uthmani G2P mapper aligned to the 40-token Quran phonetic vocabulary."""
     cleaned = word_uthmani.strip()
     if is_waqf_word:
         while cleaned and cleaned[-1] in FINAL_HARAKAAT:
@@ -98,32 +102,31 @@ def uthmani_word_to_phonemes(
     while idx < n:
         ch = cleaned[idx]
 
-        # 1. Elide Alif Wasla in connected recitation
         if ch == "\u0671" and not is_first_word and idx == 0:
             idx += 1
             continue
 
-        # 2. Elide silent Lam Shamsiyyah (Lam followed by consonant + Shaddah)
         if ch == "\u0644" and idx + 2 < n and cleaned[idx + 2] == "\u0651":
             idx += 1
             continue
 
-        # 3. Merge Madd Tabii vowel + mater lectionis into a single long vowel
         if ch == "\u064e" and idx + 1 < n and cleaned[idx + 1] in {"\u0627", "\u0670", "\u0649"}:
-            if "\u0101" in vocab:
-                phonemes.append("\u0101")
+            if LONG_A in vocab:
+                phonemes.append(LONG_A)
             idx += 2
             continue
+
         if ch == "\u0650" and idx + 1 < n and cleaned[idx + 1] in {"\u064a", "\u0649"}:
             next_is_vowel = idx + 2 < n and cleaned[idx + 2] in FINAL_HARAKAAT
-            if not next_is_vowel and "\u012b" in vocab:
-                phonemes.append("\u012b")
+            if not next_is_vowel and LONG_I in vocab:
+                phonemes.append(LONG_I)
                 idx += 2
                 continue
+
         if ch == "\u064f" and idx + 1 < n and cleaned[idx + 1] == "\u0648":
             next_is_vowel = idx + 2 < n and cleaned[idx + 2] in FINAL_HARAKAAT
-            if not next_is_vowel and "\u016b" in vocab:
-                phonemes.append("\u016b")
+            if not next_is_vowel and LONG_U in vocab:
+                phonemes.append(LONG_U)
                 idx += 2
                 continue
 
@@ -141,17 +144,11 @@ def uthmani_word_to_phonemes(
 
 
 def _non_blank_gop_score(frame_log_probs: list[float], target_id: int, blank_id: int) -> float:
-    """
-    Industry-standard CTC Normalized Goodness of Pronunciation (GOP).
-    Removes CTC blank-token probability theft by comparing the target phoneme's
-    log-posterior against the best competing non-blank phoneme on that frame.
-    """
     target_lp = frame_log_probs[target_id]
     best_other_lp = max(
         (lp for idx, lp in enumerate(frame_log_probs) if idx != blank_id),
         default=target_lp,
     )
-    # GOP ratio in [0, 1]: 1.0 when target is the top non-blank phoneme
     gop_diff = min(0.0, target_lp - best_other_lp)
     return math.exp(max(gop_diff, -10.0))
 
@@ -161,10 +158,6 @@ def ctc_viterbi_align(
     target_token_ids: list[int],
     blank_id: int,
 ) -> list[tuple[int, int, float]]:
-    """
-    Exact log-space CTC Viterbi forced alignment in O(T * S) time.
-    Returns (start_frame, end_frame, peak_normalized_gop) for each target token.
-    """
     num_frames = len(log_probs)
     if num_frames == 0 or not target_token_ids:
         return []
@@ -233,7 +226,6 @@ def ctc_viterbi_align(
             continue
         start_f = frames[0]
         end_f = frames[-1] + 1
-        # Evaluate peak normalized GOP in a ±1 frame acoustic window around the aligned span
         win_start = max(0, start_f - 1)
         win_end = min(num_frames, end_f + 1)
         peak_gop = max(
@@ -254,11 +246,6 @@ def align_ayah_words_from_log_probs(
     ayah: int,
     word_rules: dict[int, str] | None = None,
 ) -> dict[str, Any]:
-    """
-    Align all words of an ayah against frame-level log_probs using CTC Viterbi.
-    Computes Waqf-safe short-vowel durations for dynamic t_short and Normalized GOP
-    makhraj confidence per word.
-    """
     flat_tokens: list[tuple[int, str, int]] = []
     total_words = len(uthmani_words)
     for w_idx, word in enumerate(uthmani_words, start=1):
@@ -281,13 +268,13 @@ def align_ayah_words_from_log_probs(
         start_sec = round(s_f * frame_duration_sec, 4)
         is_last_phoneme = i == len(raw_spans) - 1
         if is_last_phoneme:
-            # Do not include trailing ayah silence in the final phoneme's duration
-            raw_dur = max((e_f - s_f) * frame_duration_sec, frame_duration_sec)
+            tail_frames = max(e_f - s_f, len(log_probs) - s_f)
+            raw_dur = max(tail_frames * frame_duration_sec, frame_duration_sec)
         else:
             next_start_f = raw_spans[i + 1][0]
             raw_dur = max(e_f - s_f, next_start_f - s_f) * frame_duration_sec
 
-        cap = 0.85 if tok in LONG_VOWELS else (0.60 if tok in NASAL_CONSONANTS else 0.25)
+        cap = 0.90 if tok in LONG_VOWELS else (0.65 if tok in NASAL_CONSONANTS else 0.30)
         dur = round(min(max(raw_dur, frame_duration_sec), cap), 4)
         end_sec = round(min(start_sec + dur, total_sec), 4)
         phoneme_spans.append(
@@ -329,7 +316,6 @@ def align_ayah_words_from_log_probs(
         else:
             target_dur = sum(p.duration_sec for p in w_spans) / len(w_spans)
 
-        # Robust word-level makhraj confidence: median of upper-half phoneme GOP scores
         sorted_confs = sorted(p.confidence for p in w_spans)
         mid = len(sorted_confs) // 2
         word_conf = sum(sorted_confs[mid:]) / len(sorted_confs[mid:])
@@ -361,7 +347,6 @@ def run_forced_alignment_on_audio(
     ayah: int,
     model_id: str = "TBOGamer22/wav2vec2-quran-phonetics",
 ) -> dict[str, Any]:
-    """Run wav2vec2 acoustic model + CTC Viterbi forced alignment on a single ayah audio."""
     import librosa  # type: ignore[import-untyped]
     import torch  # type: ignore[import-untyped]
     from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor  # type: ignore[import-untyped]
