@@ -1,2 +1,2 @@
 ﻿sample_id,speaker_id,filename,surah,scope,ayah,include_bismillah,error_ayahs,notes
-spk01_s078_full,spk01,spk01_s078_full.m4a,78,full_surah,0,false,1;2;6;32;36;37;38,Real Bengali learner full Surah 78 recitation (ayn/dad/sad/zaa errors)
+spk01_s078_full,spk01,spk01_s078_full.m4a,78,full_surah,0,false,1;2;6;8;17;18;22;24;32;36;37;38;40,Real Bengali learner full Surah 78 recitation (verified ayn/qaf/sad/ta/dad/zaa errors)

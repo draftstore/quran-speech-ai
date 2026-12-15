@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -52,31 +53,62 @@ def compute_metrics(tp: int, fp: int, tn: int, fn: int) -> dict[str, float | int
     }
 
 
+def compute_roc_pr_auc(y_true: list[int], y_scores: list[float]) -> tuple[float, float]:
+    """Deterministic ROC-AUC and PR-AUC (Average Precision) with zero external deps."""
+    n_pos = sum(y_true)
+    n_neg = len(y_true) - n_pos
+    if n_pos == 0 or n_neg == 0:
+        return 0.0, 0.0
+
+    paired = sorted(zip(y_scores, y_true), key=lambda x: x[0], reverse=True)
+    tp = fp = 0
+    prev_fpr = prev_tpr = 0.0
+    roc_auc = 0.0
+    pr_auc = 0.0
+    prev_rec = 0.0
+
+    for _, label in paired:
+        if label == 1:
+            tp += 1
+        else:
+            fp += 1
+        tpr = tp / n_pos
+        fpr = fp / n_neg
+        prec = tp / (tp + fp)
+        roc_auc += (fpr - prev_fpr) * (tpr + prev_tpr) / 2.0
+        if label == 1:
+            pr_auc += (tpr - prev_rec) * prec
+            prev_rec = tpr
+        prev_fpr, prev_tpr = fpr, tpr
+
+    return round(roc_auc, 4), round(pr_auc, 4)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Tier-2 Continuous Evaluation Harness")
     parser.add_argument(
         "--csv",
         type=Path,
         default=Path("data/tier2_learner/ground_truth.csv"),
-        help="Path to ground_truth.csv",
     )
     parser.add_argument(
         "--audio-dir",
         type=Path,
         default=Path("data/tier2_learner/audio"),
-        help="Directory containing Tier-2 learner audio files",
     )
+    parser.add_argument("--threshold", type=float, default=-2.0)
+    parser.add_argument("--out-dir", type=Path, default=Path("reports"))
     parser.add_argument(
-        "--threshold",
+        "--min-roc-auc",
         type=float,
-        default=-2.0,
-        help="Primary LPR threshold for detailed findings",
+        default=0.70,
+        help="Regression gate: minimum acceptable ROC-AUC",
     )
     parser.add_argument(
-        "--out-dir",
-        type=Path,
-        default=Path("reports"),
-        help="Output directory for JSON and Markdown reports",
+        "--min-specificity",
+        type=float,
+        default=90.0,
+        help="Regression gate: minimum acceptable Specificity (%) at primary threshold",
     )
     args = parser.parse_args()
 
@@ -91,7 +123,7 @@ def main() -> None:
     if not rows:
         raise ValueError(f"No evaluation rows found in {csv_path}")
 
-    # 1. Update SHA-256 manifest for Tier-2 Golden Set
+    # 1. Update SHA-256 manifest
     manifest_files = []
     for row in rows:
         ap = audio_dir / row["filename"].strip()
@@ -112,7 +144,7 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    # 2. Load ASR/Phonetic model once
+    # 2. Load model once
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
     model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID).to(device)
@@ -124,7 +156,7 @@ def main() -> None:
         root / "data" / "reference" / "quran-uthmani.txt", juz30_only=True
     )
 
-    # 3. Pre-compute per-ayah log-probabilities for all samples
+    # 3. Extract per-ayah log-probabilities
     eval_units: list[dict[str, Any]] = []
     for row in rows:
         sample_id = row["sample_id"].strip()
@@ -181,13 +213,30 @@ def main() -> None:
                 }
             )
 
-    # 4. Run threshold sweep & collect primary findings
+    # 4. Continuous error severity scores for ROC-AUC & PR-AUC
+    y_true: list[int] = []
+    y_scores: list[float] = []
+    for u in eval_units:
+        res_all = evaluate_makhraj_gop(
+            u["lp"], u["words"], vocab, blank_id, u["frame_sec"], lpr_threshold=999.0
+        )
+        if res_all["checked_phonemes"] == 0 or not res_all["findings"]:
+            continue
+        worst_margin = min(float(f["lpr_margin"]) for f in res_all["findings"])
+        y_true.append(1 if u["gt_error"] else 0)
+        y_scores.append(-worst_margin)
+
+    roc_auc, pr_auc = compute_roc_pr_auc(y_true, y_scores)
+
+    # 5. Threshold sweep & primary findings
     sweep_results: dict[str, dict[str, float | int]] = {}
     primary_findings: list[dict[str, Any]] = []
 
     print(
         f"=== TIER-2 CONTINUOUS EVAL HARNESS | Samples={len(rows)} | Evaluated Ayahs={len(eval_units)} ==="
     )
+    print(f"Threshold-Independent Metrics | ROC-AUC={roc_auc:.4f} | PR-AUC={pr_auc:.4f}")
+
     for thr in SWEEP_THRESHOLDS:
         tp = fp = tn = fn = 0
         for u in eval_units:
@@ -229,13 +278,31 @@ def main() -> None:
             f"| Spec={m['specificity_pct']:6.2f}% | F1={m['f1_pct']:6.2f}%"
         )
 
-    # 5. Save JSON & Markdown reports
+    # 6. Automated Regression Quality Gate
+    primary_key = f"{args.threshold:.2f}"
+    primary_spec = float(sweep_results[primary_key]["specificity_pct"])
+    gate_passed = (roc_auc >= args.min_roc_auc) and (primary_spec >= args.min_specificity)
+    gate_status = "PASS" if gate_passed else "FAIL"
+    print(
+        f"\nREGRESSION GATE: [{gate_status}] "
+        f"(ROC-AUC {roc_auc:.4f} >= {args.min_roc_auc:.2f}, "
+        f"Specificity {primary_spec:.2f}% >= {args.min_specificity:.2f}%)"
+    )
+
+    # 7. Save reports
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "model_id": MODEL_ID,
         "samples_count": len(rows),
         "evaluated_ayahs": len(eval_units),
+        "roc_auc": roc_auc,
+        "pr_auc": pr_auc,
         "primary_threshold": args.threshold,
+        "regression_gate": {
+            "status": gate_status,
+            "min_roc_auc": args.min_roc_auc,
+            "min_specificity_pct": args.min_specificity,
+        },
         "sweep": sweep_results,
         "primary_findings": primary_findings,
     }
@@ -247,6 +314,8 @@ def main() -> None:
         f"- **Generated (UTC):** {report['generated_at_utc']}",
         f"- **Model:** `{MODEL_ID}`",
         f"- **Samples:** {len(rows)} | **Evaluated Ayahs:** {len(eval_units)}",
+        f"- **ROC-AUC:** `{roc_auc:.4f}` | **PR-AUC:** `{pr_auc:.4f}`",
+        f"- **Regression Gate:** **{gate_status}** (ROC-AUC >= {args.min_roc_auc:.2f}, Specificity >= {args.min_specificity:.2f}%)",
         "",
         "## Threshold Sweep",
         "| Threshold | TP | FP | TN | FN | Precision | Recall | Specificity | F1 |",
@@ -272,7 +341,10 @@ def main() -> None:
 
     md_path = out_dir / "tier2_eval_latest.md"
     md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
-    print(f"\nSaved reports: {json_path.name}, {md_path.name}, {manifest_path.name}")
+    print(f"Saved reports: {json_path.name}, {md_path.name}, {manifest_path.name}")
+
+    if not gate_passed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
