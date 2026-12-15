@@ -1,2 +1,2 @@
-filename,surah,ayah,is_mistake,error_type,error_word,notes
-# Example: s1_078_002_makhraj.wav,78,2,1,MAKHRAJ_ERROR,??????????,pronounced ayn as hamzah
+﻿sample_id,speaker_id,filename,surah,scope,ayah,include_bismillah,error_ayahs,notes
+spk01_s078_full,spk01,spk01_s078_full.m4a,78,full_surah,0,false,1;2;6;32;36;37;38,Real Bengali learner full Surah 78 recitation (ayn/dad/sad/zaa errors)
