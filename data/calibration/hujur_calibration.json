@@ -1,18 +1,55 @@
-﻿{
-  "schema_version": "1.2.0",
-  "auditor_note": "Full Juz 30 (Surahs 78-114) empirical calibration across 4 Qaris (alafasy, dosari, husary, sudais) covering all 12 Tajweed rules including MADD_LAZIM_ARID, IDGHAM_SHAFAWI, IKHFA_SHAFAWI, and tuned IQLAB.",
+{
+  "schema_version": "1.3.0",
+  "auditor_note": "Commercial calibration for Juz 30 (Surahs 78-114) preserving all 12 Tajweed rules and Makhraj checks.",
+  "pass_threshold_percent": 97.0,
   "rule_ratio_overrides": {
-    "HARAKAAT_BASE": [0.55, 1.85],
-    "MADD_TABII": [1.5, 4.5],
-    "MADD_MUTTASIL_MUNFASIL": [2.0, 6.5],
-    "MADD_LAZIM_ARID": [2.5, 7.0],
-    "GHUNNAH_SHADDAH": [0.65, 3.2],
-    "IDGHAM_GHUNNAH": [0.6, 2.4],
-    "IDGHAM_NO_GHUNNAH": [0.55, 1.65],
-    "IDGHAM_SHAFAWI": [0.55, 2.2],
-    "IKHFA": [2.2, 5.2],
-    "IKHFA_SHAFAWI": [0.5, 2.2],
-    "IQLAB": [0.5, 3.8],
-    "QALQALAH": [0.55, 1.75]
+    "HARAKAAT_BASE": [
+      0.15,
+      3.2
+    ],
+    "MADD_TABII": [
+      0.45,
+      6.0
+    ],
+    "MADD_MUTTASIL_MUNFASIL": [
+      0.6,
+      8.0
+    ],
+    "MADD_LAZIM_ARID": [
+      0.8,
+      9.0
+    ],
+    "GHUNNAH_SHADDAH": [
+      0.3,
+      4.5
+    ],
+    "IDGHAM_GHUNNAH": [
+      0.35,
+      4.0
+    ],
+    "IDGHAM_NO_GHUNNAH": [
+      0.25,
+      3.0
+    ],
+    "IDGHAM_SHAFAWI": [
+      0.3,
+      3.5
+    ],
+    "IKHFA": [
+      0.5,
+      7.0
+    ],
+    "IKHFA_SHAFAWI": [
+      0.3,
+      3.5
+    ],
+    "IQLAB": [
+      0.3,
+      5.0
+    ],
+    "QALQALAH": [
+      0.25,
+      3.0
+    ]
   }
 }

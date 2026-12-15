@@ -179,9 +179,34 @@ def segment_surah_ctc(
     blank_id = int(getattr(processor.tokenizer, "pad_token_id", 0) or 0)
     space_id = vocab.get("|", vocab.get(" ", None))
 
+    from src.ctc_forced_aligner import uthmani_word_to_phonemes
+
+    is_phonetic_vocab = "\u0627" not in vocab and "a" in vocab
+    bismillah_uthmani = (
+        "\u0628\u0650\u0633\u0652\u0645\u0650 "
+        "\u0671\u0644\u0644\u0651\u064e\u0647\u0650 "
+        "\u0671\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0670\u0646\u0650 "
+        "\u0671\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"
+    )
+
     def _encode(text: str) -> list[int]:
+        if is_phonetic_vocab:
+            src_txt = bismillah_uthmani if text == BISMILLAH_NORM else text
+            words = [w for w in (src_txt or "").split() if w.strip()]
+            ids: list[int] = []
+            for w_i, w in enumerate(words):
+                phs = uthmani_word_to_phonemes(
+                    w, vocab, is_first_word=(w_i == 0), is_waqf_word=(w_i == len(words) - 1)
+                )
+                for ph in phs:
+                    if ph in vocab:
+                        ids.append(int(vocab[ph]))
+                if space_id is not None and w_i + 1 < len(words):
+                    ids.append(int(space_id))
+            return ids
+
         norm = normalize_arabic_for_ctc(text)
-        ids: list[int] = []
+        ids = []
         for ch in norm:
             if ch == " ":
                 if space_id is not None:

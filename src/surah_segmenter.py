@@ -27,18 +27,19 @@ def _snap_to_silence(
     samples: np.ndarray,
     sr: int,
     target_sec: float,
-    search_window_sec: float = 0.65,
+    min_bound_sec: float,
+    max_bound_sec: float,
+    search_window_sec: float = 0.35,
 ) -> float:
-    """Snap a boundary timestamp toward nearby low-energy frames to avoid clipping words."""
     if samples.size == 0 or sr <= 0:
-        return max(0.0, target_sec)
+        return round(min(max(target_sec, min_bound_sec), max_bound_sec), 4)
     total_sec = samples.size / sr
-    clamped = min(max(0.0, target_sec), total_sec)
+    clamped = min(max(target_sec, min_bound_sec), min(max_bound_sec, total_sec))
     half_win = int(search_window_sec * sr)
     center = int(clamped * sr)
-    lo = max(0, center - half_win)
-    hi = min(samples.size, center + half_win)
-    if hi - lo < int(0.04 * sr):
+    lo = max(int(min_bound_sec * sr), center - half_win)
+    hi = min(min(samples.size, int(max_bound_sec * sr)), center + half_win)
+    if hi - lo < int(0.02 * sr):
         return round(clamped, 4)
 
     frame_len = max(1, int(0.02 * sr))
@@ -51,7 +52,8 @@ def _snap_to_silence(
             best_energy = energy
             best_pos = idx + frame_len // 2
 
-    return round(min(max(0.0, best_pos / sr), total_sec), 4)
+    snapped = min(max(best_pos / sr, min_bound_sec), min(max_bound_sec, total_sec))
+    return round(snapped, 4)
 
 
 def slice_surah_audio_by_ayahs(
@@ -60,30 +62,34 @@ def slice_surah_audio_by_ayahs(
     ayah_texts: dict[int, str],
     sample_rate: int = 16000,
 ) -> list[AyahAudioSegment]:
-    """Decode a full-surah audio file once and segment it into per-ayah slices."""
+    """Decode a full-surah audio file once and segment it into ordered per-ayah slices."""
     if not ayah_texts:
         raise ValueError("ayah_texts must not be empty.")
 
     ordered_ayahs = sorted(ayah_texts.keys())
+    n_ayahs = len(ordered_ayahs)
     load_res = inspect_and_load_audio(Path(audio_path), target_sr=sample_rate)
     samples = np.asarray(load_res.waveform, dtype=np.float32)
     sr = int(load_res.sample_rate or sample_rate)
     total_duration = float(samples.size / sr) if sr > 0 and samples.size > 0 else 0.0
 
     weights = [max(1, len((ayah_texts[a] or "").strip())) for a in ordered_ayahs]
-    total_weight = sum(weights)
+    total_weight = float(sum(weights))
 
-    boundaries = [0.0]
-    acc_sec = 0.0
+    min_step = min(0.04, total_duration / max(n_ayahs * 2, 1)) if total_duration > 0 else 0.0
+    boundaries: list[float] = [0.0]
+    cum_weight = 0.0
     for idx, w in enumerate(weights):
-        if idx == len(weights) - 1:
-            acc_sec = total_duration
-        else:
-            raw_end = acc_sec + (total_duration * (w / total_weight))
-            acc_sec = _snap_to_silence(samples, sr, raw_end)
-            if acc_sec <= boundaries[-1]:
-                acc_sec = min(total_duration, round(boundaries[-1] + 0.05, 4))
-        boundaries.append(acc_sec)
+        if idx == n_ayahs - 1:
+            boundaries.append(round(total_duration, 4))
+            break
+        cum_weight += float(w)
+        ideal_end = total_duration * (cum_weight / total_weight)
+        remaining_ayahs = n_ayahs - (idx + 1)
+        min_allowed = min(total_duration, boundaries[-1] + min_step)
+        max_allowed = max(min_allowed, total_duration - remaining_ayahs * min_step)
+        snapped = _snap_to_silence(samples, sr, ideal_end, min_allowed, max_allowed)
+        boundaries.append(max(min_allowed, min(snapped, max_allowed)))
 
     segments: list[AyahAudioSegment] = []
     for idx, ayah_num in enumerate(ordered_ayahs):

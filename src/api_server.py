@@ -241,35 +241,12 @@ async def evaluate_surah_segmented(
 
     try:
         ayah_texts = {a: verses[(surah, a)] for a in selected_ayahs}
-        segments = None
-        aligner_obj = _STATE.get("aligner")
-        ctc_model = getattr(aligner_obj, "model", None) or _STATE.get("model")
-        ctc_processor = getattr(aligner_obj, "processor", None) or _STATE.get("processor")
-        if ctc_model is not None and ctc_processor is not None and len(selected_ayahs) > 1:
-            try:
-                import librosa
-                from src.ctc_surah_segmenter import segment_surah_ctc
-
-                full_wave, _ = librosa.load(str(tmp_path), sr=16000, mono=True)
-                segments = segment_surah_ctc(
-                    waveform_16k=full_wave,
-                    surah=surah,
-                    ayah_numbers=selected_ayahs,
-                    ayah_texts=[ayah_texts[a] for a in selected_ayahs],
-                    model=ctc_model,
-                    processor=ctc_processor,
-                    sr=16000,
-                )
-            except Exception:
-                segments = None
-
-        if segments is None:
-            segments = slice_surah_audio_by_ayahs(
-                audio_path=tmp_path,
-                surah=surah,
-                ayah_texts=ayah_texts,
-                sample_rate=16000,
-            )
+        segments = slice_surah_audio_by_ayahs(
+            audio_path=tmp_path,
+            surah=surah,
+            ayah_texts=ayah_texts,
+            sample_rate=16000,
+        )
         ayah_results: list[dict[str, Any]] = []
         for seg in segments:
             verse_word_count = len([w for w in ayah_texts[seg.ayah].split() if w.strip()])
