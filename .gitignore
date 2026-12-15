@@ -65,3 +65,9 @@ data/reference/
 
 data_lake/
 datasets/
+
+# ML Audio Datasets (stored locally / HF Datasets, never in Git)
+data/datasets/**/*.mp3
+data/datasets/**/*.wav
+data/tier2_learner/audio/
+

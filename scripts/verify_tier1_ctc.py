@@ -48,7 +48,7 @@ def main() -> None:
         ("Qari 2", "160_bandar-baleela-beta"),
         ("Qari 3", "158_abdullah-ali-jabir-beta"),
     ]
-    base_dir = Path(r"C:\Users\HP\Downloads\QuranAI_Reciters")
+    base_dir = Path("data/datasets/tier1_qaris")
     surahs = list(range(78, 86))
     threshold = 95.0
 
