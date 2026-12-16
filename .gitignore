@@ -71,3 +71,9 @@ data/datasets/**/*.mp3
 data/datasets/**/*.wav
 data/tier2_learner/audio/
 
+
+# Tier-1 Bengali Hujur raw audio (synced to private HF instead)
+data/tier1_bengali_hujurs/**/*.mp3
+data/tier1_bengali_hujurs/**/*.m4a
+data/tier1_bengali_hujurs/**/*.wav
+data/tier1_bengali_hujurs/inbox/

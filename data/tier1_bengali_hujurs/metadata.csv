@@ -1,0 +1,3 @@
+sample_id,surah,renamed_file,original_name,sha256,checked_phonemes,red_errors,yellow_tips,score_pct,status
+t1_s078_q001,78,s078/t1_s078_q001_surah_an_naba_nasser_al_qata.mp3,Surah An-Naba_Nasser Al-Qatami.mp3,ebe28be4703c9541bbe3ef6d534a1340fdae4202251d5b01652fcf09bf7e52c6,48,3,7,93.75,REVIEW
+t1_s078_q002,78,s078/t1_s078_q002_qari.mp3,সুরা নাবা ক্বারী আবু রায়হান.mp3,db691753ad9420d56171c5d2f7a7c5729471dbc6a010ccd7e0669ac011a9d022,48,0,2,100.0,PASS
