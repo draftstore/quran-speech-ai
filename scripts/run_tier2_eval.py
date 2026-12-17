@@ -19,7 +19,7 @@ from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
 MODEL_ID = "mdalaminsiam/wav2vec2-quran-reverb-v1"
-SWEEP_THRESHOLDS = (-0.75, -1.5, -2.0, -2.5)
+SWEEP_THRESHOLDS = (0.0, -0.25, -0.5, -0.75, -1.5, -2.0, -2.5)
 
 
 def sha256_file(path: Path) -> str:
@@ -164,7 +164,11 @@ def main() -> None:
         surah = int(row["surah"])
         scope = row["scope"].strip().lower()
         target_ayah = int(row["ayah"])
-        gt_error_ayahs = parse_error_ayahs(row["error_ayahs"])
+        raw_err = row.get("error_ayahs", "").strip()
+        if raw_err.upper() == "PENDING_LABEL":
+            print(f"[SKIP] {sample_id}: awaiting teacher labels (PENDING_LABEL)")
+            continue
+        gt_error_ayahs = parse_error_ayahs(raw_err)
         audio_path = audio_dir / row["filename"].strip()
 
         lr = inspect_and_load_audio(audio_path, target_sr=16000)
