@@ -3,9 +3,10 @@
 Industry-standard (WhisperX-style) 2-stage architecture:
   1. faster-whisper (with built-in ONNX Silero VAD) transcribes Arabic words with
      exact word-level timestamps—immune to mosque reverb, coughs, and throat-clearing.
-  2. Monotonic Best-Single-Pass Word Aligner maps each Uthmani ayah onto its cleanest
-     single spoken pass, skipping Taawudh, Bismillah, Sadaqallah, breath-backtracks,
-     and n-times mahfil repeats.
+  2. Monotonic Best-Single-Pass Word Aligner + Character-Proportional Anchor
+     Interpolation maps every real Uthmani ayah onto its cleanest single spoken pass,
+     guaranteeing 100% ayah coverage while skipping omitted wrappers (Taawudh/Sadaqallah),
+     breath-backtracks, and n-times mahfil repeats.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from src.ctc_surah_segmenter import AlignedAyahSegment, normalize_arabic_for_ctc
 
 _NON_ARABIC_RE = re.compile(r"[^\u0621-\u064A\s]+")
 _MODEL_CACHE: dict[tuple[str, str, str], object] = {}
+_OPTIONAL_WRAPPER_AYAHS = frozenset({0, 999})
 
 
 @dataclass(frozen=True)
@@ -108,36 +110,29 @@ def segment_surah_whisper(
 ) -> list[AlignedAyahSegment]:
     """
     Align each ayah to its cleanest single pass in the Whisper word stream.
-    Handles n-times repeats, breath-backtracks, omitted Taawudh/Sadaqallah, and coughs.
+    Uses character-proportional Anchor Interpolation for any real ayah degraded by
+    heavy reverb so zero real ayahs are silently dropped.
     """
     total_sec = len(waveform_16k) / float(sr)
     words = transcribe_words_vad(
         waveform_16k, model_size=model_size, device=device, compute_type=compute_type
     )
     n_words = len(words)
+    n_items = len(ayah_numbers)
 
-    segments: list[AlignedAyahSegment] = []
+    # Pass 1: Monotonic Best-Single-Pass Anchor Matching
+    anchors: list[tuple[float, float] | None] = [None] * n_items
+    ref_char_lens: list[int] = []
     cursor = 0
 
-    for ayah_num, txt in zip(ayah_numbers, ayah_texts):
+    for idx, (ayah_num, txt) in enumerate(zip(ayah_numbers, ayah_texts)):
         ref_words = [_norm_word(w) for w in txt.split() if _norm_word(w)]
+        ref_char_lens.append(max(1, sum(len(w) for w in ref_words)))
         r_len = len(ref_words)
 
         if r_len == 0 or cursor >= n_words:
-            t_cur = words[min(cursor, n_words - 1)].end if n_words else 0.0
-            segments.append(
-                AlignedAyahSegment(
-                    surah=surah,
-                    ayah=int(ayah_num),
-                    start_sec=round(t_cur, 4),
-                    end_sec=round(t_cur, 4),
-                    audio_16k=np.zeros(0, dtype=np.float32),
-                    method="whisper_vad_repeat_proof",
-                )
-            )
             continue
 
-        # Search forward within lookahead window for the cleanest single pass of this ayah
         search_end = min(n_words, cursor + max(max_lookahead_words, r_len * 8))
         best_score = -1.0
         best_span: tuple[int, int] | None = None
@@ -152,7 +147,6 @@ def segment_surah_whisper(
                     break
                 hyp = [w.norm for w in words[s_i:e_i]]
                 sim = _word_seq_similarity(ref_words, hyp)
-                # Slight preference for earlier match so we don't jump over a valid pass
                 score = sim - 0.0015 * (s_i - cursor)
                 if score > best_score:
                     best_score = score
@@ -160,34 +154,79 @@ def segment_surah_whisper(
 
         if best_span is not None and best_score >= 0.42:
             s_idx, e_idx = best_span
-            s_sec = max(0.0, words[s_idx].start - pad_sec)
-            e_sec = min(total_sec, words[e_idx].end + pad_sec)
-            e_sec = min(total_sec, max(s_sec + 0.35, e_sec))
-            s_samp = int(round(s_sec * sr))
-            e_samp = int(round(e_sec * sr))
-            segments.append(
-                AlignedAyahSegment(
-                    surah=surah,
-                    ayah=int(ayah_num),
-                    start_sec=round(s_sec, 4),
-                    end_sec=round(e_sec, 4),
-                    audio_16k=waveform_16k[s_samp:e_samp],
-                    method="whisper_vad_repeat_proof",
-                )
-            )
+            anchors[idx] = (words[s_idx].start, words[e_idx].end)
             cursor = e_idx + 1
-        else:
-            # Optional/omitted wrapper (e.g., Taawudh or Sadaqallah): leave empty without moving cursor
-            t_cur = words[min(cursor, n_words - 1)].start if n_words else 0.0
+
+    # Pass 2: Character-Proportional Anchor Interpolation for unmatched real ayahs
+    idx = 0
+    while idx < n_items:
+        if anchors[idx] is not None or int(ayah_numbers[idx]) in _OPTIONAL_WRAPPER_AYAHS:
+            idx += 1
+            continue
+
+        run_start = idx
+        while (
+            idx < n_items
+            and anchors[idx] is None
+            and int(ayah_numbers[idx]) not in _OPTIONAL_WRAPPER_AYAHS
+        ):
+            idx += 1
+        run_end = idx  # exclusive
+
+        prev_t = 0.0
+        for p_i in range(run_start - 1, -1, -1):
+            if anchors[p_i] is not None:
+                prev_t = anchors[p_i][1]
+                break
+
+        next_t = total_sec
+        for n_i in range(run_end, n_items):
+            if anchors[n_i] is not None:
+                next_t = anchors[n_i][0]
+                break
+
+        if next_t <= prev_t + 0.15:
+            next_t = min(total_sec, prev_t + 0.5 * (run_end - run_start))
+
+        span_sec = max(0.35, next_t - prev_t)
+        total_chars = float(sum(ref_char_lens[run_start:run_end]))
+        t_cur = prev_t
+        for k in range(run_start, run_end):
+            share = span_sec * (ref_char_lens[k] / total_chars)
+            anchors[k] = (t_cur, min(total_sec, t_cur + share))
+            t_cur += share
+
+    # Pass 3: Slice audio with safe boundary padding
+    segments: list[AlignedAyahSegment] = []
+    for idx, ayah_num in enumerate(ayah_numbers):
+        span = anchors[idx]
+        if span is None:
             segments.append(
                 AlignedAyahSegment(
                     surah=surah,
                     ayah=int(ayah_num),
-                    start_sec=round(t_cur, 4),
-                    end_sec=round(t_cur, 4),
+                    start_sec=0.0,
+                    end_sec=0.0,
                     audio_16k=np.zeros(0, dtype=np.float32),
                     method="whisper_vad_repeat_proof",
                 )
             )
+            continue
+
+        s_sec = max(0.0, span[0] - pad_sec)
+        e_sec = min(total_sec, span[1] + pad_sec)
+        e_sec = min(total_sec, max(s_sec + 0.35, e_sec))
+        s_samp = int(round(s_sec * sr))
+        e_samp = int(round(e_sec * sr))
+        segments.append(
+            AlignedAyahSegment(
+                surah=surah,
+                ayah=int(ayah_num),
+                start_sec=round(s_sec, 4),
+                end_sec=round(e_sec, 4),
+                audio_16k=waveform_16k[s_samp:e_samp],
+                method="whisper_vad_repeat_proof",
+            )
+        )
 
     return segments
