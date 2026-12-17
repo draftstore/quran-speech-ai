@@ -14,7 +14,7 @@ import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
 from src.audio_preflight import inspect_and_load_audio
-from src.ctc_surah_segmenter import segment_surah_ctc
+from src.acoustic_gateway import segment_surah_gateway
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
@@ -164,7 +164,6 @@ def main() -> None:
         surah = int(row["surah"])
         scope = row["scope"].strip().lower()
         target_ayah = int(row["ayah"])
-        inc_bismillah = row["include_bismillah"].strip().lower() == "true"
         gt_error_ayahs = parse_error_ayahs(row["error_ayahs"])
         audio_path = audio_dir / row["filename"].strip()
 
@@ -174,15 +173,14 @@ def main() -> None:
         if scope == "full_surah":
             ayah_nums = sorted(k[1] for k in verses if k[0] == surah)
             ayah_texts = [verses[(surah, a)] for a in ayah_nums]
-            segs = segment_surah_ctc(
+            segs = segment_surah_gateway(
                 waveform_16k=wav_full,
                 surah=surah,
                 ayah_numbers=ayah_nums,
                 ayah_texts=ayah_texts,
-                model=model,
-                processor=processor,
                 sr=16000,
-                include_bismillah=inc_bismillah,
+                device=device,
+                compute_type="float16" if device == "cuda" else "int8",
             )
             items = [(seg.ayah, seg.audio_16k, txt) for seg, txt in zip(segs, ayah_texts)]
         elif scope == "single_ayah":
