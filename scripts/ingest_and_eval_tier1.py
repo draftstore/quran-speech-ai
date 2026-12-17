@@ -15,7 +15,7 @@ from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
 from src.audio_preflight import inspect_and_load_audio
 from src.coaching_feedback_mapper import YELLOW_THRESHOLD, map_makhraj_to_coaching
-from src.ctc_surah_segmenter import segment_surah_ctc
+from src.whisper_surah_segmenter import segment_surah_whisper
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
@@ -155,17 +155,21 @@ def evaluate_audio(
 
     main_ayah_nums = sorted(k[1] for k in verses if k[0] == surah)
     ayah_nums = [0, *main_ayah_nums, 999]
-    ayah_texts = [TAAWUDH_TEXT, *[verses[(surah, a)] for a in main_ayah_nums], SADAQALLAH_TEXT]
+    ayah_texts = [
+        TAAWUDH_TEXT,
+        *[verses[(surah, a)] for a in main_ayah_nums],
+        SADAQALLAH_TEXT,
+    ]
 
-    segs = segment_surah_ctc(
+    segs = segment_surah_whisper(
         waveform_16k=wav_full,
         surah=surah,
         ayah_numbers=ayah_nums,
         ayah_texts=ayah_texts,
-        model=model,
-        processor=processor,
         sr=16000,
-        include_bismillah=True,
+        model_size="small",
+        device="cuda" if device == "cuda" else "cpu",
+        compute_type="float16" if device == "cuda" else "int8",
     )
 
     total_checked = 0
@@ -206,7 +210,14 @@ def update_surah_tracker(
             continue
 
     tracker_path = base_dir / "surah_tracker.csv"
-    fieldnames = ["surah", "tested_count", "target_count", "pass_count", "avg_score_pct", "status"]
+    fieldnames = [
+        "surah",
+        "tested_count",
+        "target_count",
+        "pass_count",
+        "avg_score_pct",
+        "status",
+    ]
     tracker_rows = []
     tested_surahs = []
     pending_surahs = []
@@ -316,7 +327,10 @@ def main() -> None:
     write_header = not csv_path.exists() or csv_path.stat().st_size == 0
 
     for idx_in_batch, raw_file in enumerate(inbox_files, start=1):
-        print(f"\n[{idx_in_batch}/{len(inbox_files)}] Processing: {raw_file.name}", flush=True)
+        print(
+            f"\n[{idx_in_batch}/{len(inbox_files)}] Processing: {raw_file.name}",
+            flush=True,
+        )
         file_hash = sha256_file(raw_file)
         if file_hash in existing_hashes:
             print("  -> [SKIP] Already evaluated (duplicate SHA-256).", flush=True)
