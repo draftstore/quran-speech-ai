@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 
 from huggingface_hub import CommitOperationAdd, HfApi
@@ -9,8 +11,13 @@ REPO_ID = "mdalaminsiam/quran-speech-ai-benchmarks"
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
 ALLOWED_TIERS = {
     "tier1_bengali_hujurs": Path("data/tier1_bengali_hujurs"),
-    "tier1_qaris": Path("data/tier1_qaris"),
-    "tier2_students": Path("data/tier2_students"),
+    "tier1_qaris": Path("data/datasets/tier1_qaris"),
+    "tier2_learner": Path("data/tier2_learner"),
+}
+TIER_META_FILES = {
+    "tier1_bengali_hujurs": {"surah_tracker.csv", "metadata.csv"},
+    "tier1_qaris": {"surah_tracker.csv", "metadata.csv"},
+    "tier2_learner": {"ground_truth.csv", "tier2_manifest.json"},
 }
 
 
@@ -23,16 +30,52 @@ def load_hf_token(env_path: Path = Path(".env")) -> str:
     raise ValueError("HF_TOKEN not found in .env")
 
 
-def collect_local_files(tier_dir: Path, include_tracker: bool = True) -> dict[str, Path]:
-    files: dict[str, Path] = {}
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_tier2_manifest(tier_dir: Path, local_files: dict[str, Path]) -> None:
+    manifest_path = tier_dir / "tier2_manifest.json"
+    if not manifest_path.exists():
+        return
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    listed_names: set[str] = set()
+    for entry in data.get("files", []):
+        fname = str(entry.get("filename", "")).strip()
+        expected_sha = str(entry.get("sha256", "")).strip().lower()
+        if not fname:
+            continue
+        listed_names.add(fname)
+        matches = [p for p in local_files.values() if p.name == fname]
+        if not matches:
+            raise FileNotFoundError(f"Manifest entry missing locally: {fname}")
+        actual_sha = sha256_file(matches[0])
+        if expected_sha and actual_sha != expected_sha:
+            raise ValueError(
+                f"SHA-256 mismatch for {fname}: expected {expected_sha}, got {actual_sha}"
+            )
+    unlisted = sorted(
+        rel
+        for rel, p in local_files.items()
+        if p.suffix.lower() in AUDIO_EXTS and p.name not in listed_names
+    )
+    if unlisted:
+        print(f"[Warn] Audio file(s) not yet registered in tier2_manifest.json: {unlisted}")
+
+
+def collect_local_files(tier_name: str, tier_dir: Path) -> dict[str, Path]:
     if not tier_dir.exists():
-        return files
+        raise FileNotFoundError(f"Local directory for tier '{tier_name}' not found: {tier_dir}")
+    meta_names = TIER_META_FILES[tier_name]
+    files: dict[str, Path] = {}
     for p in sorted(tier_dir.rglob("*")):
         if not p.is_file():
             continue
-        is_audio = p.suffix.lower() in AUDIO_EXTS
-        is_tracker = include_tracker and p.name == "surah_tracker.csv"
-        if is_audio or is_tracker:
+        if p.suffix.lower() in AUDIO_EXTS or p.name in meta_names:
             rel = p.relative_to(tier_dir).as_posix()
             files[rel] = p
     return files
@@ -57,17 +100,20 @@ def main() -> None:
     local_dir = ALLOWED_TIERS[tier_name]
     prefix = f"{tier_name}/"
 
+    local_tier = collect_local_files(tier_name, local_dir)
+    if tier_name == "tier2_learner":
+        verify_tier2_manifest(local_dir, local_tier)
+
     token = load_hf_token()
     api = HfApi(token=token)
-
     remote_all = api.list_repo_files(repo_id=REPO_ID, repo_type="dataset")
     remote_tier = {f[len(prefix) :] for f in remote_all if f.startswith(prefix)}
-    local_tier = collect_local_files(local_dir)
 
     synced = sorted(k for k in local_tier if k in remote_tier)
     missing = sorted(k for k in local_tier if k not in remote_tier)
 
     print(f"\n=== HF DATASET SYNC CHECK | Tier: {tier_name} ===")
+    print(f"  Local Dir       : {local_dir}")
     print(f"  Repo            : {REPO_ID}/{tier_name}")
     print(f"  Already on HF   : {len(synced)}")
     print(f"  Missing on HF   : {len(missing)}")

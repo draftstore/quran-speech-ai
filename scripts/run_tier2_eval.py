@@ -108,7 +108,7 @@ def main() -> None:
         "--min-specificity",
         type=float,
         default=90.0,
-        help="Regression gate: minimum acceptable Specificity (%) at primary threshold",
+        help="Regression gate: minimum acceptable Specificity (%%) at primary threshold",
     )
     args = parser.parse_args()
 
