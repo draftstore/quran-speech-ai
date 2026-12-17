@@ -46,6 +46,7 @@ TAAWUDH_TEXT = "أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيْطَـ�
 SADAQALLAH_TEXT = "صَدَقَ ٱللَّهُ ٱلْعَظِيمُ"
 AUDIO_EXTS = (".mp3", ".wav", ".m4a", ".flac", ".ogg")
 _SURAH_DIR_RE = re.compile(r"^s(\d{3})$")
+_SURAH_FILE_RE = re.compile(r"^(\d{3})_")
 
 
 def apply_synthetic_mosque_reverb(
@@ -105,6 +106,16 @@ class AyahSample:
     source: str
 
 
+def _infer_surah(fpath: Path) -> int | None:
+    m_dir = _SURAH_DIR_RE.match(fpath.parent.name)
+    if m_dir:
+        return int(m_dir.group(1))
+    m_file = _SURAH_FILE_RE.match(fpath.name)
+    if m_file:
+        return int(m_file.group(1))
+    return None
+
+
 def build_ayah_samples(
     data_dir: Path,
     verses: dict[tuple[int, int], str],
@@ -112,20 +123,21 @@ def build_ayah_samples(
     whisper_size: str = "small",
     device: str = "cpu",
     max_files: int | None = None,
+    exclude_pattern: str = "",
 ) -> list[AyahSample]:
     samples: list[AyahSample] = []
     audio_files: list[tuple[int, Path]] = []
 
-    for sub in sorted(data_dir.iterdir()):
-        if not sub.is_dir():
+    for f in sorted(data_dir.rglob("*")):
+        if not f.is_file() or f.suffix.lower() not in AUDIO_EXTS:
             continue
-        m = _SURAH_DIR_RE.match(sub.name)
-        if not m:
+        if exclude_pattern and exclude_pattern.lower() in f.name.lower():
+            print(f"[Hold-Out] Skipping unseen eval file: {f.name}", flush=True)
             continue
-        surah = int(m.group(1))
-        for f in sorted(sub.iterdir()):
-            if f.is_file() and f.suffix.lower() in AUDIO_EXTS:
-                audio_files.append((surah, f))
+        surah = _infer_surah(f)
+        if surah is None or not (78 <= surah <= 114):
+            continue
+        audio_files.append((surah, f))
 
     if max_files is not None:
         audio_files = audio_files[:max_files]
@@ -244,6 +256,7 @@ def main() -> None:
         whisper_size="small",
         device=device,
         max_files=1 if args.dry_run else None,
+        exclude_pattern=args.exclude_pattern,
     )
     print(f"[Dataset] Total ayah clips prepared: {len(samples)}", flush=True)
     if not samples:
