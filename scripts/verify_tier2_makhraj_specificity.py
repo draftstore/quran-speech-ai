@@ -5,7 +5,7 @@ import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
 from src.audio_preflight import inspect_and_load_audio
-from src.ctc_surah_segmenter import segment_surah_ctc
+from src.acoustic_gateway import segment_surah_gateway
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
@@ -33,15 +33,14 @@ def main() -> None:
     lr = inspect_and_load_audio(mp3_path, target_sr=16000)
     wav_full = np.asarray(lr.waveform, dtype=np.float32)
 
-    segs = segment_surah_ctc(
+    segs = segment_surah_gateway(
         waveform_16k=wav_full,
         surah=s_num,
         ayah_numbers=ayah_nums,
         ayah_texts=ayah_texts,
-        model=model,
-        processor=processor,
         sr=16000,
-        include_bismillah=None,
+        device=device,
+        compute_type="float16" if device == "cuda" else "int8",
     )
 
     # Cache per-ayah log_probs once
