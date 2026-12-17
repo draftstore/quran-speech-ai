@@ -21,7 +21,7 @@ def test_ingest_tier2_inbox_autodetects_renames_and_deduplicates(tmp_path: Path)
     manifest = json.loads((tier2 / "tier2_manifest.json").read_text(encoding="utf-8"))
     assert len(manifest["files"]) == 1
     assert manifest["files"][0]["sample_id"] == "spk01_s112_full"
-    expected_file = tier2 / "audio" / manifest["files"][0]["filename"]
+    expected_file = tier2 / manifest["files"][0]["filename"]
     assert expected_file.exists()
     assert manifest["files"][0]["filename"].startswith("s112/spk01_s112_full_")
 

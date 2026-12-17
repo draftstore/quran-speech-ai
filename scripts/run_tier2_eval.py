@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument(
         "--audio-dir",
         type=Path,
-        default=Path("data/tier2_learner/audio"),
+        default=Path("data/tier2_learner"),
     )
     parser.add_argument("--threshold", type=float, default=-2.0)
     parser.add_argument("--out-dir", type=Path, default=Path("reports"))
