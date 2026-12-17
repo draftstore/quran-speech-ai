@@ -52,7 +52,7 @@ def _load_acoustic_detector(root: Path) -> tuple[Any, Any, Any, str]:
 
 
 def ingest_tier2_inbox(
-    inbox_dir: Path = Path("data/tier2_inbox"),
+    inbox_dir: Path = Path("data/tier2_learner/inbox"),
     tier2_dir: Path = Path("data/tier2_learner"),
     surah_override: int | None = None,
     speaker_id: str | None = None,
@@ -146,7 +146,9 @@ def ingest_tier2_inbox(
             sample_id = f"{base_sample}_{suffix_idx}"
             suffix_idx += 1
 
-        dest_name = f"{sample_id}_{slug}{src.suffix.lower()}"
+        surah_dir = audio_dir / f"s{surah:03d}"
+        surah_dir.mkdir(parents=True, exist_ok=True)
+        dest_name = f"s{surah:03d}/{sample_id}_{slug}{src.suffix.lower()}"
         dest_path = audio_dir / dest_name
         shutil.move(str(src), str(dest_path))
 
@@ -203,7 +205,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Zero-Touch Tier-2 Auto-Detect, Rename, Dedup & Manifest Ingestion"
     )
-    parser.add_argument("--inbox", type=Path, default=Path("data/tier2_inbox"))
+    parser.add_argument("--inbox", type=Path, default=Path("data/tier2_learner/inbox"))
     parser.add_argument("--tier2-dir", type=Path, default=Path("data/tier2_learner"))
     parser.add_argument(
         "--surah",

@@ -50,7 +50,7 @@ def verify_tier2_manifest(tier_dir: Path, local_files: dict[str, Path]) -> None:
         if not fname:
             continue
         listed_names.add(fname)
-        matches = [p for p in local_files.values() if p.name == fname]
+        matches = [p for p in local_files.values() if p.name == Path(fname).name]
         if not matches:
             raise FileNotFoundError(f"Manifest entry missing locally: {fname}")
         actual_sha = sha256_file(matches[0])
@@ -61,7 +61,7 @@ def verify_tier2_manifest(tier_dir: Path, local_files: dict[str, Path]) -> None:
     unlisted = sorted(
         rel
         for rel, p in local_files.items()
-        if p.suffix.lower() in AUDIO_EXTS and p.name not in listed_names
+        if p.suffix.lower() in AUDIO_EXTS and p.name not in {Path(n).name for n in listed_names}
     )
     if unlisted:
         print(f"[Warn] Audio file(s) not yet registered in tier2_manifest.json: {unlisted}")
@@ -73,7 +73,7 @@ def collect_local_files(tier_name: str, tier_dir: Path) -> dict[str, Path]:
     meta_names = TIER_META_FILES[tier_name]
     files: dict[str, Path] = {}
     for p in sorted(tier_dir.rglob("*")):
-        if not p.is_file():
+        if not p.is_file() or "inbox" in p.relative_to(tier_dir).parts:
             continue
         if p.suffix.lower() in AUDIO_EXTS or p.name in meta_names:
             rel = p.relative_to(tier_dir).as_posix()
