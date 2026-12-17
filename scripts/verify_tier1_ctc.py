@@ -14,7 +14,7 @@ from src.tajweed_grammar_mapper import parse_uthmani_verses
 
 def main() -> None:
     root = Path(".").resolve()
-    model_id = "TBOGamer22/wav2vec2-quran-phonetics"
+    model_id = "mdalaminsiam/wav2vec2-quran-reverb-v1"
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = Wav2Vec2Processor.from_pretrained(model_id)
     model = Wav2Vec2ForCTC.from_pretrained(model_id).to(device)

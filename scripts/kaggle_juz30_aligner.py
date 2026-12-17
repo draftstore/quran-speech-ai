@@ -166,7 +166,7 @@ def run_kaggle_wav2vec2_alignment(
     surah: int,
     ayah: int,
     output_json: Path,
-    model_id: str = "TBOGamer22/wav2vec2-quran-phonetics",
+    model_id: str = "mdalaminsiam/wav2vec2-quran-reverb-v1",
 ) -> dict[str, Any]:
     """
     Execute GPU/CPU wav2vec2 CTC inference and export word-grouped JSON

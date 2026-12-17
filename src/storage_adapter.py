@@ -181,7 +181,7 @@ def capture_recitation_async(
                 "compressed_ext": ext,
                 "deduplicated": deduplicated,
             },
-            model_version="TBOGamer22/wav2vec2-quran-phonetics",
+            model_version="mdalaminsiam/wav2vec2-quran-reverb-v1",
             consent_for_training=consent_for_training,
         )
         saved_telemetry = persist_telemetry_event(event, lake_root=root)

@@ -277,6 +277,7 @@ def main() -> None:
     model = Wav2Vec2ForCTC.from_pretrained(
         args.base_model,
         ctc_loss_reduction="mean",
+        ctc_zero_infinity=True,
         pad_token_id=processor.tokenizer.pad_token_id,
     )
     model.freeze_feature_encoder()
@@ -301,8 +302,9 @@ def main() -> None:
         gradient_accumulation_steps=2,
         num_train_epochs=args.epochs,
         learning_rate=args.lr,
-        warmup_ratio=0.1,
-        fp16=(device == "cuda"),
+        warmup_steps=50,
+        fp16=False,
+        max_grad_norm=1.0,
         logging_steps=10,
         save_strategy="epoch",
         save_total_limit=2,

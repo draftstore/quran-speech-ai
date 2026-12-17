@@ -345,7 +345,7 @@ def run_forced_alignment_on_audio(
     uthmani_text: str,
     surah: int,
     ayah: int,
-    model_id: str = "TBOGamer22/wav2vec2-quran-phonetics",
+    model_id: str = "mdalaminsiam/wav2vec2-quran-reverb-v1",
 ) -> dict[str, Any]:
     import librosa  # type: ignore[import-untyped]
     import torch  # type: ignore[import-untyped]

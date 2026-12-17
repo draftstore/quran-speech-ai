@@ -19,7 +19,7 @@ from src.tajweed_grammar_mapper import parse_uthmani_verses
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_ID = "TBOGamer22/wav2vec2-quran-phonetics"
+MODEL_ID = "mdalaminsiam/wav2vec2-quran-reverb-v1"
 
 _STATE: dict[str, Any] = {}
 
