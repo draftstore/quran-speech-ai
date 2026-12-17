@@ -23,7 +23,7 @@ def test_ingest_tier2_inbox_autodetects_renames_and_deduplicates(tmp_path: Path)
     assert manifest["files"][0]["sample_id"] == "spk01_s112_full"
     expected_file = tier2 / "audio" / manifest["files"][0]["filename"]
     assert expected_file.exists()
-    assert manifest["files"][0]["filename"].startswith("spk01_s112_full_")
+    assert manifest["files"][0]["filename"].startswith("s112/spk01_s112_full_")
 
     with (tier2 / "ground_truth.csv").open("r", encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
