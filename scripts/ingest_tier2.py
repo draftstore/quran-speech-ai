@@ -61,8 +61,7 @@ def ingest_tier2_inbox(
     limit: int = 0,
 ) -> dict[str, int]:
     inbox_dir.mkdir(parents=True, exist_ok=True)
-    audio_dir = tier2_dir / "audio"
-    audio_dir.mkdir(parents=True, exist_ok=True)
+    tier2_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = tier2_dir / "tier2_manifest.json"
     csv_path = tier2_dir / "ground_truth.csv"
 
@@ -146,10 +145,10 @@ def ingest_tier2_inbox(
             sample_id = f"{base_sample}_{suffix_idx}"
             suffix_idx += 1
 
-        surah_dir = audio_dir / f"s{surah:03d}"
+        surah_dir = tier2_dir / f"s{surah:03d}"
         surah_dir.mkdir(parents=True, exist_ok=True)
         dest_name = f"s{surah:03d}/{sample_id}_{slug}{src.suffix.lower()}"
-        dest_path = audio_dir / dest_name
+        dest_path = tier2_dir / dest_name
         shutil.move(str(src), str(dest_path))
 
         size_bytes = dest_path.stat().st_size
@@ -187,7 +186,7 @@ def ingest_tier2_inbox(
             writer.writerows(csv_rows)
 
         print(
-            f"  -> Detected Surah {surah} ({detect_src}) | Moved -> audio/{dest_name}",
+            f"  -> Detected Surah {surah} ({detect_src}) | Moved -> {dest_name}",
             flush=True,
         )
 
