@@ -18,7 +18,7 @@ from src.ctc_surah_segmenter import segment_surah_ctc
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
 
-MODEL_ID = "TBOGamer22/wav2vec2-quran-phonetics"
+MODEL_ID = "mdalaminsiam/wav2vec2-quran-reverb-v1"
 SWEEP_THRESHOLDS = (-0.75, -1.5, -2.0, -2.5)
 
 

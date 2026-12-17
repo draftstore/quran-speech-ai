@@ -27,7 +27,7 @@ def run_three_tier_validation(
     grammar_map_path: Path,
     calibration_path: Path,
     output_path: Path,
-    model_id: str = "TBOGamer22/wav2vec2-quran-phonetics",
+    model_id: str = "mdalaminsiam/wav2vec2-quran-reverb-v1",
 ) -> dict[str, Any]:
     start_time = time.perf_counter()
     device = "cuda" if torch.cuda.is_available() else "cpu"

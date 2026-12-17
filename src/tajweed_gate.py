@@ -152,7 +152,7 @@ def run_tajweed_quality_gate(
     raw_user_id: str,
     lake_root: Path | None = None,
     salt: str = "quran-ai-prod-v1",
-    model_version: str = "TBOGamer22/wav2vec2-quran-phonetics",
+    model_version: str = "mdalaminsiam/wav2vec2-quran-reverb-v1",
     enable_denoise: bool = True,
 ) -> GateEvaluationResult:
     """Execute the 5-stage Water Filter: Preflight -> Denoise -> Grammar -> Route -> Flywheel."""

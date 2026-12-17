@@ -25,7 +25,7 @@ def run_benchmark(
     grammar_map_path: Path,
     calibration_path: Path,
     output_path: Path,
-    model_id: str = "TBOGamer22/wav2vec2-quran-phonetics",
+    model_id: str = "mdalaminsiam/wav2vec2-quran-reverb-v1",
 ) -> dict[str, Any]:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = Wav2Vec2Processor.from_pretrained(model_id)
