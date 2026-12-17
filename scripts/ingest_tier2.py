@@ -7,9 +7,16 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
-AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac"}
-SURAH_NUM_RE = re.compile(r"(?:^|[^0-9])(7[89]|[89][0-9]|10[0-9]|11[0-4])(?:[^0-9]|$)")
+from scripts.ingest_and_eval_tier1 import (
+    MODEL_ID,
+    detect_surah_from_audio,
+    detect_surah_from_filename,
+    make_ascii_slug,
+)
+
+AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".flac", ".ogg"}
 
 
 def sha256_file(path: Path) -> str:
@@ -18,13 +25,6 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def detect_surah_from_name(name: str, default_surah: int) -> int:
-    m = SURAH_NUM_RE.search(name)
-    if m:
-        return int(m.group(1))
-    return default_surah
 
 
 def next_speaker_num(existing_ids: set[str]) -> int:
@@ -36,13 +36,29 @@ def next_speaker_num(existing_ids: set[str]) -> int:
     return max(nums, default=0) + 1
 
 
+def _load_acoustic_detector(root: Path) -> tuple[Any, Any, Any, str]:
+    import torch
+    from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+
+    from src.tajweed_grammar_mapper import parse_uthmani_verses
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
+    model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID).to(device).eval()
+    verses = parse_uthmani_verses(
+        root / "data" / "reference" / "quran-uthmani.txt", juz30_only=True
+    )
+    return verses, model, processor, device
+
+
 def ingest_tier2_inbox(
     inbox_dir: Path = Path("data/tier2_inbox"),
     tier2_dir: Path = Path("data/tier2_learner"),
-    default_surah: int = 78,
+    surah_override: int | None = None,
     speaker_id: str | None = None,
     scope: str = "full_surah",
     include_bismillah: bool = False,
+    limit: int = 0,
 ) -> dict[str, int]:
     inbox_dir.mkdir(parents=True, exist_ok=True)
     audio_dir = tier2_dir / "audio"
@@ -83,6 +99,9 @@ def ingest_tier2_inbox(
     inbox_files = sorted(
         p for p in inbox_dir.iterdir() if p.is_file() and p.suffix.lower() in AUDIO_EXTS
     )
+    if limit > 0:
+        inbox_files = inbox_files[:limit]
+
     if not inbox_files:
         print(f"[INFO] No audio files found in {inbox_dir}. Drop .mp3/.m4a/.wav files there.")
         return {"added": 0, "skipped_dup": 0}
@@ -90,19 +109,36 @@ def ingest_tier2_inbox(
     added = 0
     skipped_dup = 0
     spk_counter = next_speaker_num(existing_speakers)
+    acoustic_ctx: tuple[Any, Any, Any, str] | None = None
 
-    for src in inbox_files:
+    for idx, src in enumerate(inbox_files, start=1):
+        print(f"[{idx}/{len(inbox_files)}] Processing: {src.name}", flush=True)
         file_hash = sha256_file(src)
         if file_hash in existing_hashes:
-            print(f"[SKIP-DUP] {src.name} (already registered via SHA-256)")
+            print(f"  -> [SKIP-DUP] {src.name} (already registered via SHA-256)", flush=True)
             skipped_dup += 1
             continue
 
-        surah = detect_surah_from_name(src.stem, default_surah)
+        surah = surah_override or detect_surah_from_filename(src.name)
+        detect_src = "manual/filename"
+        if surah is None:
+            import numpy as np
+
+            from src.audio_preflight import inspect_and_load_audio
+
+            if acoustic_ctx is None:
+                acoustic_ctx = _load_acoustic_detector(Path(".").resolve())
+            verses, model, processor, device = acoustic_ctx
+            lr = inspect_and_load_audio(src, target_sr=16000)
+            wav_full = np.asarray(lr.waveform, dtype=np.float32)
+            surah = detect_surah_from_audio(wav_full, verses, model, processor, device)
+            detect_src = "acoustic-AI"
+
         spk = speaker_id if speaker_id else f"spk{spk_counter:02d}"
         if not speaker_id:
             spk_counter += 1
 
+        slug = make_ascii_slug(src.stem)
         base_sample = f"{spk}_s{surah:03d}_{'full' if scope == 'full_surah' else 'ayah'}"
         sample_id = base_sample
         suffix_idx = 2
@@ -110,7 +146,7 @@ def ingest_tier2_inbox(
             sample_id = f"{base_sample}_{suffix_idx}"
             suffix_idx += 1
 
-        dest_name = f"{sample_id}{src.suffix.lower()}"
+        dest_name = f"{sample_id}_{slug}{src.suffix.lower()}"
         dest_path = audio_dir / dest_name
         shutil.move(str(src), str(dest_path))
 
@@ -134,19 +170,24 @@ def ingest_tier2_inbox(
                 "ayah": "0",
                 "include_bismillah": "true" if include_bismillah else "false",
                 "error_ayahs": "PENDING_LABEL",
-                "notes": f"Ingested from {src.name}; awaiting teacher makhraj labels",
+                "notes": f"Ingested ({detect_src}) from {src.name}; awaiting teacher labels",
             }
         )
         existing_hashes.add(file_hash)
         existing_samples.add(sample_id)
         added += 1
-        print(f"[ADDED] {src.name} -> {dest_name} (surah={surah}, speaker={spk})")
 
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    with csv_path.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(csv_rows)
+        # Crash-safe immediate save after each file (just like Tier-1)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        with csv_path.open("w", encoding="utf-8", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(csv_rows)
+
+        print(
+            f"  -> Detected Surah {surah} ({detect_src}) | Moved -> audio/{dest_name}",
+            flush=True,
+        )
 
     print(
         f"\n=== TIER-2 INGEST SUMMARY ===\n"
@@ -159,22 +200,31 @@ def ingest_tier2_inbox(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Zero-Touch Tier-2 Learner Audio Ingestion")
+    parser = argparse.ArgumentParser(
+        description="Zero-Touch Tier-2 Auto-Detect, Rename, Dedup & Manifest Ingestion"
+    )
     parser.add_argument("--inbox", type=Path, default=Path("data/tier2_inbox"))
     parser.add_argument("--tier2-dir", type=Path, default=Path("data/tier2_learner"))
-    parser.add_argument("--default-surah", type=int, default=78)
+    parser.add_argument(
+        "--surah",
+        type=int,
+        default=None,
+        help="Optional override Surah number; auto-detected (filename + acoustic-AI) if omitted",
+    )
     parser.add_argument("--speaker-id", type=str, default=None)
     parser.add_argument("--scope", choices=["full_surah", "single_ayah"], default="full_surah")
     parser.add_argument("--include-bismillah", action="store_true")
+    parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
     ingest_tier2_inbox(
         inbox_dir=args.inbox,
         tier2_dir=args.tier2_dir,
-        default_surah=args.default_surah,
+        surah_override=args.surah,
         speaker_id=args.speaker_id,
         scope=args.scope,
         include_bismillah=args.include_bismillah,
+        limit=args.limit,
     )
 
 
