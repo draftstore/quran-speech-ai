@@ -3,6 +3,12 @@
     build:
       context: .
       dockerfile: Dockerfile
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
     env_file:
       - .env
     expose:

@@ -26,8 +26,11 @@ def get_whisper_model(device: str = "cpu", model_size: str = "small"):
     key = (model_size, w_device, w_compute)
     if key not in _WHISPER_CACHE:
         from faster_whisper import WhisperModel
+        from src.ml_security import resolve_pinned_whisper_path
 
-        _WHISPER_CACHE[key] = WhisperModel(model_size, device=w_device, compute_type=w_compute)
+        _WHISPER_CACHE[key] = WhisperModel(
+            resolve_pinned_whisper_path(model_size), device=w_device, compute_type=w_compute
+        )
     return _WHISPER_CACHE[key]
 
 

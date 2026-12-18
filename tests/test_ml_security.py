@@ -1,6 +1,9 @@
 from pathlib import Path
 import pytest
+import re
 from src.ml_security import (
+    PINNED_WAV2VEC2_REVISION,
+    PINNED_WHISPER_REVISION,
     SecurityViolationError,
     sanitize_public_response,
     validate_audio_duration,
@@ -60,3 +63,11 @@ def test_sanitize_public_response_strips_raw_logits():
     clean = sanitize_public_response(raw)
     assert "surah" in clean and "score_pct" in clean
     assert "raw_logits" not in clean and "log_probs" not in clean
+
+
+def test_pinned_wav2vec2_revision_is_valid_sha():
+    assert re.fullmatch(r"[0-9a-f]{40}", PINNED_WAV2VEC2_REVISION) is not None
+
+
+def test_pinned_whisper_revision_is_valid_sha():
+    assert re.fullmatch(r"[0-9a-f]{40}", PINNED_WHISPER_REVISION) is not None
