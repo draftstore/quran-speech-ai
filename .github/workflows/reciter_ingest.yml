@@ -37,7 +37,7 @@ jobs:
         run: |
           python scripts/fetch_reciters.py             --urls ${{ inputs.reciter_urls }}             --start-surah ${{ inputs.start_surah }}             --end-surah ${{ inputs.end_surah }}             --output-dir datasets/tier1_reference/reciters
       - name: Upload Manifests Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tier1-reciter-manifests
           path: datasets/tier1_reference/reciters/*/manifest.json
