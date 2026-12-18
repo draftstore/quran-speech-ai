@@ -15,9 +15,9 @@ from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
 from src.audio_preflight import inspect_and_load_audio
 from src.coaching_feedback_mapper import YELLOW_THRESHOLD, map_makhraj_to_coaching
-from src.whisper_surah_segmenter import segment_surah_whisper
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
+from src.whisper_surah_segmenter import segment_surah_whisper
 
 MODEL_ID = "mdalaminsiam/wav2vec2-quran-reverb-v1"
 TAAWUDH_TEXT = "أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيْطَـٰنِ ٱلرَّجِيمِ"
@@ -28,7 +28,7 @@ JUZ30_SURAHS = list(range(78, 115))
 # Fast filename keyword map (English + Bengali) for Juz 30 (78-114)
 SURAH_KEYWORDS: dict[int, tuple[str, ...]] = {
     78: ("naba", "নাবা"),
-    79: ("naziat", "nazi'at", "নাযিয়াত", "নাজিয়াত"),
+    79: ("naziat", "nazi'at", "নাযিয়াত", "নাজিয়াত"),
     80: ("abasa", "আবাসা"),
     81: ("takwir", "তাকভীর", "তাকবীর"),
     82: ("infitar", "ইনফিতার"),
@@ -37,7 +37,7 @@ SURAH_KEYWORDS: dict[int, tuple[str, ...]] = {
     85: ("buruj", "বুরুজ"),
     86: ("tariq", "তারিক"),
     87: ("ala", "a'la", "আলা"),
-    88: ("ghashiyah", "গাশিয়া"),
+    88: ("ghashiyah", "গাশিয়া"),
     89: ("fajr", "ফজর"),
     90: ("balad", "বালাদ"),
     91: ("shams", "শামস"),
@@ -47,10 +47,10 @@ SURAH_KEYWORDS: dict[int, tuple[str, ...]] = {
     95: ("tin", "তীন"),
     96: ("alaq", "আলাক"),
     97: ("qadr", "কদর"),
-    98: ("bayyinah", "বাইয়্যিনাহ"),
+    98: ("bayyinah", "বাইয়্যিনাহ"),
     99: ("zalzalah", "যিলযাল"),
-    100: ("adiyat", "আদিয়াত"),
-    101: ("qariah", "কারিয়া"),
+    100: ("adiyat", "আদিয়াত"),
+    101: ("qariah", "কারিয়া"),
     102: ("takathur", "তাকাসুর"),
     103: ("asr", "আসর"),
     104: ("humazah", "হুমাযাহ"),
@@ -65,6 +65,75 @@ SURAH_KEYWORDS: dict[int, tuple[str, ...]] = {
     113: ("falaq", "ফালাক"),
     114: ("nas", "নাস"),
 }
+
+# Pure-ASCII Unicode tables (Windows/Linux encoding-safe)
+_ARABIC_TO_PHONETIC = str.maketrans(
+    {
+        "\u0621": "",
+        "\u0622": "a",
+        "\u0623": "a",
+        "\u0624": "w",
+        "\u0625": "a",
+        "\u0626": "y",
+        "\u0627": "a",
+        "\u0628": "b",
+        "\u0629": "t",
+        "\u062a": "t",
+        "\u062b": "s",
+        "\u062c": "j",
+        "\u062d": "h",
+        "\u062e": "k",
+        "\u062f": "d",
+        "\u0630": "z",
+        "\u0631": "r",
+        "\u0632": "z",
+        "\u0633": "s",
+        "\u0634": "s",
+        "\u0635": "s",
+        "\u0636": "d",
+        "\u0637": "t",
+        "\u0638": "z",
+        "\u0639": "a",
+        "\u063a": "g",
+        "\u0640": "",
+        "\u0641": "f",
+        "\u0642": "q",
+        "\u0643": "k",
+        "\u0644": "l",
+        "\u0645": "m",
+        "\u0646": "n",
+        "\u0647": "h",
+        "\u0648": "w",
+        "\u0649": "a",
+        "\u064a": "y",
+        "\u0671": "a",
+    }
+)
+
+_LATIN_FOLD = str.maketrans(
+    {
+        "\u0101": "a",
+        "\u012b": "i",
+        "\u016b": "u",
+        "\u0113": "e",
+        "\u014d": "o",
+        "\u1e63": "s",
+        "\u1e0d": "d",
+        "\u1e6d": "t",
+        "\u1e93": "z",
+        "\u1e25": "h",
+        "\u02bf": "a",
+        "\u02be": "",
+        "\u03b8": "s",
+        "\u00f0": "z",
+        "\u0283": "s",
+        "\u0263": "g",
+        "\u03c7": "k",
+        "\u0127": "h",
+        "\u0295": "a",
+        "\u0294": "",
+    }
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -101,17 +170,117 @@ def load_metadata(csv_path: Path) -> list[dict[str, str]]:
 def detect_surah_from_filename(filename: str) -> int | None:
     low = filename.lower()
     for surah, kws in SURAH_KEYWORDS.items():
-        if any(kw in low for kw in kws):
-            return surah
-    # Match explicit surah number patterns like s078, surah_78, 078
-    m = re.search(r"(?:^|[^0-9])s?0?(7[89]|8[0-9]|9[0-9]|10[0-9]|11[0-4])(?:[^0-9]|$)", low)
+        for kw in kws:
+            if kw.isascii():
+                if re.search(rf"(?<![a-z]){re.escape(kw)}(?![a-z])", low):
+                    return surah
+            elif kw in low:
+                return surah
+    # Match explicit surah number patterns like s067, surah_67, 067 (1-114)
+    m = re.search(
+        r"(?:^|[^0-9])(?:(?:s|surah[_\-\s]?)0*([1-9]|[1-9][0-9]|10[0-9]|11[0-4])|0([0-9][1-9]|[1-9][0-9])|(10[0-9]|11[0-4]))(?:[^0-9]|$)",
+        low,
+    )
     if m:
-        return int(m.group(1))
+        val = next(g for g in m.groups() if g is not None)
+        return int(val)
     return None
 
 
 def strip_arabic_diacritics(text: str) -> str:
     return re.sub(r"[\u064B-\u065F\u0670\u06D6-\u06ED\s]+", "", text)
+
+
+def _norm_phonetic_skeleton(text: str) -> str:
+    """Map both Arabic Uthmani script and Wav2Vec2 phonetic Latin output to a shared consonant skeleton."""
+    t = strip_arabic_diacritics(text).lower()
+    t = t.translate(_ARABIC_TO_PHONETIC).translate(_LATIN_FOLD)
+    t = re.sub(r"[^a-z]+", "", t)
+    t = re.sub(r"[aeiou]+", "", t)
+    return t
+
+
+def _char_ngrams(s: str, n: int = 3) -> set[str]:
+    if len(s) < n:
+        return {s} if s else set()
+    return {s[i : i + n] for i in range(len(s) - n + 1)}
+
+
+_WHISPER_CACHE = {}
+
+
+def _get_whisper_model(device: str):
+    """Load Faster-Whisper once per process (Singleton cache)."""
+    w_device = "cuda" if device == "cuda" else "cpu"
+    w_compute = "float16" if device == "cuda" else "int8"
+    key = (w_device, w_compute)
+    if key not in _WHISPER_CACHE:
+        from faster_whisper import WhisperModel
+
+        _WHISPER_CACHE[key] = WhisperModel("small", device=w_device, compute_type=w_compute)
+    return _WHISPER_CACHE[key]
+
+
+def _local_alignment_score(ref: str, hyp: str) -> float:
+    """
+    True bidirectional local-alignment score:
+    Slides equal-length windows across BOTH ref (ayahs 1-8) and hyp so even if
+    Ayah 1 is skipped/heavy-reverb (e.g. Huroof-e-Muqatta'at), Ayahs 2-8 match cleanly.
+    """
+    if not ref or not hyp:
+        return 0.0
+
+    win = min(55, len(ref), len(hyp))
+    if win < 10:
+        r_ng = _char_ngrams(ref, 3)
+        h_ng = _char_ngrams(hyp, 3)
+        return (2.0 * len(r_ng & h_ng)) / max(1, len(r_ng) + len(h_ng))
+
+    # Pre-slice hyp windows (typically 1-3 windows)
+    hyp_step = max(8, win // 3)
+    hyp_windows = [
+        (hyp[h : h + win], _char_ngrams(hyp[h : h + win], 3))
+        for h in range(0, max(1, len(hyp) - win + 1), hyp_step)
+    ]
+
+    ref_step = max(8, win // 4)
+    best_score = 0.0
+    for r_start in range(0, max(1, len(ref) - win + 1), ref_step):
+        ref_chunk = ref[r_start : r_start + win]
+        r_ng = _char_ngrams(ref_chunk, 3)
+        for hyp_chunk, h_ng in hyp_windows:
+            dice = (2.0 * len(r_ng & h_ng)) / max(1, len(r_ng) + len(h_ng))
+            if dice < 0.15 and best_score > 0.30:
+                continue
+            seq = difflib.SequenceMatcher(None, ref_chunk, hyp_chunk).ratio()
+            sc = 0.45 * dice + 0.55 * seq
+            if sc > best_score:
+                best_score = sc
+
+    return best_score
+
+
+def _norm_arabic_text(text: str) -> str:
+    """Pure-ASCII Unicode Arabic normalizer for Whisper <-> Uthmani matching."""
+    t = strip_arabic_diacritics(text)
+    t = t.translate(
+        str.maketrans(
+            {
+                "\u0671": "\u0627",
+                "\u0623": "\u0627",
+                "\u0625": "\u0627",
+                "\u0622": "\u0627",
+                "\u0649": "\u064a",
+                "\u0629": "\u0647",
+                "\u0640": "",
+            }
+        )
+    )
+    return re.sub(r"[^\u0621-\u064a]+", "", t)
+
+
+_BISMILLAH_NORM = "\u0628\u0633\u0645\u0627\u0644\u0644\u0647\u0627\u0644\u0631\u062d\u0645\u0646\u0627\u0644\u0631\u062d\u064a\u0645"
+_TAAWUDH_NORM = "\u0627\u0639\u0648\u0630\u0628\u0627\u0644\u0644\u0647\u0645\u0646\u0627\u0644\u0634\u064a\u0637\u0627\u0646\u0627\u0644\u0631\u062c\u064a\u0645"
 
 
 def detect_surah_from_audio(
@@ -120,25 +289,50 @@ def detect_surah_from_audio(
     model: Wav2Vec2ForCTC,
     processor: Wav2Vec2Processor,
     device: str,
+    min_confidence: float = 0.55,
+    min_margin: float = 0.10,
 ) -> int:
-    """Acoustic fallback: transcribe first 30s and match against Juz 30 opening ayahs."""
-    clip = wav_16k[: 16000 * 30]
-    inp = processor(clip, sampling_rate=16000, return_tensors="pt", padding=True)
-    with torch.no_grad():
-        pred_ids = torch.argmax(model(inp.input_values.to(device)).logits, dim=-1)
-    hyp = strip_arabic_diacritics(processor.batch_decode(pred_ids)[0])
+    """
+    Production-grade 114-Surah Acoustic ID:
+    - Cached Faster-Whisper (Arabic LM) on first 45s
+    - Strips Ta'awwudh & Bismillah so they never hijack matching
+    - Bidirectional sliding-window alignment across Ayahs 1-8 of all 114 surahs
+    - Strict Confidence + Top-2 Margin Gate
+    """
+    w_model = _get_whisper_model(device)
+    clip = wav_16k[: 16000 * 45]
+    segments, _ = w_model.transcribe(clip, language="ar", beam_size=3, vad_filter=True)
+    hyp = _norm_arabic_text(" ".join(seg.text for seg in segments))
+    hyp = hyp.replace(_TAAWUDH_NORM, "").replace(_BISMILLAH_NORM, "")
 
-    best_surah = 78
-    best_ratio = -1.0
-    for s in JUZ30_SURAHS:
-        opening = " ".join(verses[(s, a)] for a in (1, 2, 3) if (s, a) in verses)
-        ref = strip_arabic_diacritics(opening)
+    if not hyp:
+        raise ValueError("Empty Whisper Arabic transcript after stripping Bismillah.")
+
+    scores: list[tuple[float, int]] = []
+    for s in range(1, 115):
+        ayah_range = (2, 3, 4, 5, 6, 7) if s == 1 else (1, 2, 3, 4, 5, 6, 7, 8)
+        opening = " ".join(verses[(s, a)] for a in ayah_range if (s, a) in verses)
+        ref = _norm_arabic_text(opening).replace(_BISMILLAH_NORM, "")
         if not ref:
             continue
-        ratio = difflib.SequenceMatcher(None, ref, hyp).ratio()
-        if ratio > best_ratio:
-            best_ratio = ratio
-            best_surah = s
+        sc = _local_alignment_score(ref, hyp)
+        scores.append((sc, s))
+
+    scores.sort(reverse=True)
+    best_score, best_surah = scores[0]
+    second_score, second_surah = scores[1] if len(scores) > 1 else (0.0, -1)
+    margin = best_score - second_score
+
+    print(
+        f"  -> Acoustic ID (Whisper-AR): Surah {best_surah} (conf={best_score:.3f}, "
+        f"2nd=Surah {second_surah} @{second_score:.3f}, margin={margin:.3f})",
+        flush=True,
+    )
+    if best_score < min_confidence or margin < min_margin:
+        raise ValueError(
+            f"Low acoustic confidence/margin (conf={best_score:.3f} < {min_confidence} "
+            f"or margin={margin:.3f} < {min_margin}). Refusing to guess; please pass --surah manually."
+        )
     return best_surah
 
 
@@ -222,7 +416,7 @@ def update_surah_tracker(
     tested_surahs = []
     pending_surahs = []
 
-    for s in JUZ30_SURAHS:
+    for s in sorted(set(JUZ30_SURAHS) | set(grouped.keys())):
         items = grouped.get(s, [])
         cnt = len(items)
         if cnt == 0:
@@ -309,7 +503,7 @@ def main() -> None:
     processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
     model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID).to(device).eval()
     verses = parse_uthmani_verses(
-        root / "data" / "reference" / "quran-uthmani.txt", juz30_only=True
+        root / "data" / "reference" / "quran-uthmani.txt", juz30_only=False
     )
 
     fieldnames = [
@@ -342,8 +536,12 @@ def main() -> None:
         surah = args.surah or detect_surah_from_filename(raw_file.name)
         detect_src = "manual/filename"
         if surah is None:
-            surah = detect_surah_from_audio(wav_full, verses, model, processor, device)
-            detect_src = "acoustic-AI"
+            try:
+                surah = detect_surah_from_audio(wav_full, verses, model, processor, device)
+                detect_src = "acoustic-AI"
+            except ValueError as e:
+                print(f"  -> [SKIP / LOW_CONFIDENCE] {e}", flush=True)
+                continue
 
         surah_dir = base_dir / f"s{surah:03d}"
         surah_dir.mkdir(parents=True, exist_ok=True)
@@ -380,7 +578,6 @@ def main() -> None:
             "score_pct": str(score_pct),
             "status": status,
         }
-        # Save immediately after each file so progress is never lost
         with csv_path.open("a", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             if write_header:
