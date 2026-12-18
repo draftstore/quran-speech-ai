@@ -14,7 +14,11 @@ import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
 from src.audio_preflight import inspect_and_load_audio
-from src.ml_security import validate_audio_file, verify_quran_reference_integrity
+from src.ml_security import (
+    PINNED_WAV2VEC2_REVISION,
+    validate_audio_file,
+    verify_quran_reference_integrity,
+)
 from src.coaching_feedback_mapper import YELLOW_THRESHOLD, map_makhraj_to_coaching
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.tajweed_grammar_mapper import parse_uthmani_verses
@@ -501,8 +505,14 @@ def main() -> None:
         return
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
-    model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID, use_safetensors=True).to(device).eval()
+    processor = Wav2Vec2Processor.from_pretrained(MODEL_ID, revision=PINNED_WAV2VEC2_REVISION)
+    model = (
+        Wav2Vec2ForCTC.from_pretrained(
+            MODEL_ID, revision=PINNED_WAV2VEC2_REVISION, use_safetensors=True
+        )
+        .to(device)
+        .eval()
+    )
     verify_quran_reference_integrity(root / "data" / "reference" / "quran-uthmani.txt")
     verses = parse_uthmani_verses(
         root / "data" / "reference" / "quran-uthmani.txt", juz30_only=False

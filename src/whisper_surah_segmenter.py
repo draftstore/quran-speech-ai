@@ -45,10 +45,13 @@ def _get_whisper_model(
     compute_type: str = "int8",
 ):
     from faster_whisper import WhisperModel
+    from src.ml_security import resolve_pinned_whisper_path
 
     key = (model_size, device, compute_type)
     if key not in _MODEL_CACHE:
-        _MODEL_CACHE[key] = WhisperModel(model_size, device=device, compute_type=compute_type)
+        _MODEL_CACHE[key] = WhisperModel(
+            resolve_pinned_whisper_path(model_size), device=device, compute_type=compute_type
+        )
     return _MODEL_CACHE[key]
 
 

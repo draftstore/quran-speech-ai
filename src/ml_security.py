@@ -5,6 +5,12 @@ from pathlib import Path
 from typing import Any
 
 # Pinned SHA-256 of the authentic Uthmani Quran reference text
+PINNED_WAV2VEC2_MODEL_ID = "mdalaminsiam/wav2vec2-quran-reverb-v1"
+PINNED_WAV2VEC2_REVISION = "fcab08b034d320bb62448592db81155267938f74"
+
+PINNED_WHISPER_REPO_ID = "Systran/faster-whisper-small"
+PINNED_WHISPER_REVISION = "536b0662742c02347bc0e980a01041f333bce120"
+
 PINNED_UTHMANI_SHA256 = "6933e133dd56db778c801bf738848454e43648105a151e8d84d86a7cae39ec5f"
 
 # Generous ceiling: allows full Surah Al-Baqarah (~90 mins), blocks zip-bomb/DoS files
@@ -97,3 +103,15 @@ def sanitize_public_response(raw_result: dict[str, Any]) -> dict[str, Any]:
         "top_flags",
     }
     return {k: v for k, v in raw_result.items() if k in allowed_keys}
+
+
+def resolve_pinned_whisper_path(model_size: str = "small") -> str:
+    """Returns a local snapshot path pinned to the verified Whisper commit SHA."""
+    if model_size != "small":
+        return model_size
+    from huggingface_hub import snapshot_download
+
+    return snapshot_download(
+        repo_id=PINNED_WHISPER_REPO_ID,
+        revision=PINNED_WHISPER_REVISION,
+    )
