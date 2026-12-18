@@ -1,4 +1,8 @@
 surah,tested_count,target_count,pass_count,avg_score_pct,status
+14,1,50,1,100.0,IN_PROGRESS
+17,1,50,1,100.0,IN_PROGRESS
+59,1,50,1,100.0,IN_PROGRESS
+67,2,50,2,100.0,IN_PROGRESS
 78,7,50,6,98.22,IN_PROGRESS
 79,5,50,5,99.0,IN_PROGRESS
 80,0,50,0,0.0,PENDING
