@@ -3,6 +3,9 @@ from __future__ import annotations
 import asyncio
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import json
+import logging
 import os
 from pathlib import Path
 import tempfile
@@ -34,31 +37,90 @@ MODEL_ID = PINNED_WAV2VEC2_MODEL_ID
 
 INFERENCE_TIMEOUT_SEC = float(os.getenv("QURANAI_INFERENCE_TIMEOUT_SEC", "120.0"))
 RATE_LIMIT_PER_MIN = int(os.getenv("QURANAI_RATE_LIMIT_PER_MIN", "60"))
+MAX_CONCURRENT_INFERENCES = int(os.getenv("QURANAI_MAX_CONCURRENT_INFERENCES", "4"))
+MAX_UPLOAD_BYTES = int(os.getenv("QURANAI_MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+TRUSTED_PROXIES = frozenset(
+    p.strip() for p in os.getenv("QURANAI_TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()
+)
 _SENSITIVE_ML_KEYS = frozenset(
     {"raw_logits", "log_probs", "hidden_states", "attentions", "input_values"}
 )
 
+_SEC_LOGGER = logging.getLogger("quranai.security")
 _STATE: dict[str, Any] = {}
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_SECURITY_EVENTS: deque[dict[str, Any]] = deque(maxlen=500)
+_ACTIVE_INFERENCES = 0
 
 
-def _enforce_rate_limit(request: Request) -> None:
-    """Sliding-window per-IP rate limiter for inference endpoints."""
+def _log_security_event(event: str, client_ip: str, path: str, detail: str) -> None:
+    """Emit structured JSON security audit log for incident detection."""
+    entry = {
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "event": event,
+        "ip": client_ip,
+        "path": path,
+        "detail": detail,
+    }
+    _SECURITY_EVENTS.append(entry)
+    _SEC_LOGGER.warning(json.dumps(entry, ensure_ascii=False))
+
+
+def _get_client_ip(request: Request) -> str:
+    """Resolve real client IP while blocking X-Forwarded-For spoofing from untrusted hosts."""
+    direct_ip = request.client.host if request.client else "unknown"
+    if direct_ip in TRUSTED_PROXIES:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            candidate = forwarded.split(",")[0].strip()
+            if candidate:
+                return candidate
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        if real_ip:
+            return real_ip
+    return direct_ip
+
+
+def _enforce_rate_limit(request: Request) -> str:
+    """Sliding-window per-IP rate limiter for inference endpoints. Returns resolved client IP."""
+    client_ip = _get_client_ip(request)
     limit = RATE_LIMIT_PER_MIN
     if limit <= 0:
-        return
-    client_ip = request.client.host if request.client else "unknown"
+        return client_ip
     now = time.monotonic()
     bucket = _RATE_BUCKETS[client_ip]
     cutoff = now - 60.0
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
     if len(bucket) >= limit:
+        _log_security_event(
+            "RATE_LIMIT_EXCEEDED", client_ip, request.url.path, f"limit={limit}/min"
+        )
         raise HTTPException(
             status_code=429,
             detail="Rate limit exceeded. Please wait before submitting more recitations.",
         )
     bucket.append(now)
+    return client_ip
+
+
+async def _read_upload_bounded(audio: UploadFile, client_ip: str, path: str) -> bytes:
+    """Stream-read upload with hard byte ceiling to prevent 2GB RAM OOM DoS."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await audio.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_UPLOAD_BYTES:
+            _log_security_event("UPLOAD_TOO_LARGE", client_ip, path, f"limit={MAX_UPLOAD_BYTES}")
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio file exceeds maximum allowed size ({MAX_UPLOAD_BYTES // (1024 * 1024)} MB).",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _strip_sensitive_ml_fields(obj: Any) -> Any:
@@ -124,7 +186,14 @@ def telemetry_summary(recent_limit: int = 10) -> dict[str, Any]:
 def _run_single_ayah_inference(
     tmp_path: Path, surah: int, ayah: int, verse_text: str
 ) -> dict[str, Any]:
-    waveform, sr = librosa.load(str(tmp_path), sr=16000)
+    try:
+        waveform, sr = librosa.load(str(tmp_path), sr=16000)
+    except Exception as exc:
+        raise ValueError(f"Corrupt or undecodable audio stream: {type(exc).__name__}") from exc
+
+    if waveform is None or len(waveform) == 0:
+        raise ValueError("Decoded audio waveform is empty.")
+
     processor = _STATE["processor"]
     model = _STATE["model"]
     device = _STATE["device"]
@@ -162,15 +231,17 @@ async def evaluate_recitation(
     user_id: str = Form("anonymous"),
     consent_for_training: bool = Form(True),
 ) -> dict[str, Any]:
-    _enforce_rate_limit(request)
+    global _ACTIVE_INFERENCES
+    client_ip = _enforce_rate_limit(request)
 
     verses = _STATE.get("verses", {})
     if (surah, ayah) not in verses:
         raise HTTPException(status_code=404, detail=f"Verse {surah}:{ayah} not found in Juz 30.")
 
     suffix = Path(audio.filename or "audio.mp3").suffix or ".mp3"
-    content = await audio.read()
+    content = await _read_upload_bounded(audio, client_ip, request.url.path)
     if not content:
+        _log_security_event("EMPTY_UPLOAD", client_ip, request.url.path, "0-byte payload")
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
 
     session_id = uuid.uuid4().hex
@@ -182,8 +253,22 @@ async def evaluate_recitation(
         try:
             validate_audio_file(tmp_path)
         except SecurityViolationError as exc:
+            _log_security_event("PREFLIGHT_BLOCKED", client_ip, request.url.path, str(exc))
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        if _ACTIVE_INFERENCES >= MAX_CONCURRENT_INFERENCES:
+            _log_security_event(
+                "CONCURRENCY_SATURATED",
+                client_ip,
+                request.url.path,
+                f"active={_ACTIVE_INFERENCES}/{MAX_CONCURRENT_INFERENCES}",
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="Server is at maximum inference capacity. Please retry shortly.",
+            )
+
+        _ACTIVE_INFERENCES += 1
         try:
             report = await asyncio.wait_for(
                 asyncio.to_thread(
@@ -192,10 +277,21 @@ async def evaluate_recitation(
                 timeout=INFERENCE_TIMEOUT_SEC,
             )
         except TimeoutError as exc:
+            _log_security_event(
+                "INFERENCE_TIMEOUT",
+                client_ip,
+                request.url.path,
+                f"timeout={INFERENCE_TIMEOUT_SEC:.0f}s",
+            )
             raise HTTPException(
                 status_code=504,
                 detail=f"Inference timed out after {INFERENCE_TIMEOUT_SEC:.0f}s.",
             ) from exc
+        except ValueError as exc:
+            _log_security_event("CORRUPT_AUDIO_STREAM", client_ip, request.url.path, str(exc))
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            _ACTIVE_INFERENCES = max(0, _ACTIVE_INFERENCES - 1)
 
         overall_score = float(report.get("overall_score", report.get("score", 0.0)))
         rule_evaluations = list(report.get("rule_evaluations", report.get("word_evaluations", [])))
@@ -284,12 +380,18 @@ def _run_surah_segmented_inference(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     from src.surah_segmenter import slice_surah_audio_by_ayahs
 
-    segments = slice_surah_audio_by_ayahs(
-        audio_path=tmp_path,
-        surah=surah,
-        ayah_texts=ayah_texts,
-        sample_rate=16000,
-    )
+    try:
+        segments = slice_surah_audio_by_ayahs(
+            audio_path=tmp_path,
+            surah=surah,
+            ayah_texts=ayah_texts,
+            sample_rate=16000,
+        )
+    except Exception as exc:
+        raise ValueError(
+            f"Corrupt or undecodable surah audio stream: {type(exc).__name__}"
+        ) from exc
+
     ayah_results: list[dict[str, Any]] = []
     capture_items: list[dict[str, Any]] = []
 
@@ -357,7 +459,8 @@ async def evaluate_surah_segmented(
     consent_for_training: bool = Form(True),
 ) -> dict[str, Any]:
     """Slice a full-surah or ayah-range audio file into per-ayah segments and evaluate each."""
-    _enforce_rate_limit(request)
+    global _ACTIVE_INFERENCES
+    client_ip = _enforce_rate_limit(request)
 
     verses = _STATE.get("verses", {})
     surah_ayahs = sorted(a for (s, a) in verses if s == surah)
@@ -376,8 +479,9 @@ async def evaluate_surah_segmented(
         )
 
     suffix = Path(audio.filename or "audio.mp3").suffix or ".mp3"
-    content = await audio.read()
+    content = await _read_upload_bounded(audio, client_ip, request.url.path)
     if not content:
+        _log_security_event("EMPTY_UPLOAD", client_ip, request.url.path, "0-byte payload")
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
 
     session_id = uuid.uuid4().hex
@@ -389,19 +493,44 @@ async def evaluate_surah_segmented(
         try:
             validate_audio_file(tmp_path)
         except SecurityViolationError as exc:
+            _log_security_event("PREFLIGHT_BLOCKED", client_ip, request.url.path, str(exc))
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        if _ACTIVE_INFERENCES >= MAX_CONCURRENT_INFERENCES:
+            _log_security_event(
+                "CONCURRENCY_SATURATED",
+                client_ip,
+                request.url.path,
+                f"active={_ACTIVE_INFERENCES}/{MAX_CONCURRENT_INFERENCES}",
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="Server is at maximum inference capacity. Please retry shortly.",
+            )
+
         ayah_texts = {a: verses[(surah, a)] for a in selected_ayahs}
+        _ACTIVE_INFERENCES += 1
         try:
             ayah_results, capture_items = await asyncio.wait_for(
                 asyncio.to_thread(_run_surah_segmented_inference, tmp_path, surah, ayah_texts),
                 timeout=INFERENCE_TIMEOUT_SEC,
             )
         except TimeoutError as exc:
+            _log_security_event(
+                "INFERENCE_TIMEOUT",
+                client_ip,
+                request.url.path,
+                f"timeout={INFERENCE_TIMEOUT_SEC:.0f}s",
+            )
             raise HTTPException(
                 status_code=504,
                 detail=f"Surah inference timed out after {INFERENCE_TIMEOUT_SEC:.0f}s.",
             ) from exc
+        except ValueError as exc:
+            _log_security_event("CORRUPT_AUDIO_STREAM", client_ip, request.url.path, str(exc))
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            _ACTIVE_INFERENCES = max(0, _ACTIVE_INFERENCES - 1)
 
         if consent_for_training:
             for item in capture_items:

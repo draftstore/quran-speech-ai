@@ -13,3 +13,8 @@ def test_docker_compose_enforces_sandbox_controls():
     assert "cap_drop:" in compose
     assert "- ALL" in compose
     assert "noexec,nosuid" in compose
+
+
+def test_dockerfile_disables_untrusted_proxy_headers():
+    dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
+    assert "--no-proxy-headers" in dockerfile
