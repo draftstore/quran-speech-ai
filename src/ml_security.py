@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 # Pinned SHA-256 of the authentic Uthmani Quran reference text
-PINNED_UTHMANI_SHA256 = "9e1a1336454463d2e8c086778307d69195ee7cbe7824cd102c45fc0a4c97b6ad"
+PINNED_UTHMANI_SHA256 = "6933e133dd56db778c801bf738848454e43648105a151e8d84d86a7cae39ec5f"
 
 # Generous ceiling: allows full Surah Al-Baqarah (~90 mins), blocks zip-bomb/DoS files
 MAX_AUDIO_BYTES = 250 * 1024 * 1024  # 250 MB
@@ -33,7 +33,7 @@ def verify_quran_reference_integrity(
     """Ensures the Uthmani Quran text has not been modified or corrupted."""
     if not uthmani_path.exists():
         raise SecurityViolationError(f"Quran reference file missing: {uthmani_path}")
-    actual = hashlib.sha256(uthmani_path.read_bytes()).hexdigest()
+    actual = hashlib.sha256(uthmani_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     if actual != expected_sha256:
         raise SecurityViolationError(
             f"CRITICAL: Quran reference integrity mismatch! Expected {expected_sha256[:12]}..., got {actual[:12]}..."
