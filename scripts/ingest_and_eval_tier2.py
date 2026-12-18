@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -11,7 +12,9 @@ import numpy as np
 import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
+from scripts.build_eval_dashboard import build_dashboard
 from src.audio_preflight import inspect_and_load_audio
+from src.ml_security import validate_audio_file, verify_quran_reference_integrity
 from src.coaching_feedback_mapper import YELLOW_THRESHOLD, map_makhraj_to_coaching
 from src.makhraj_gop_scorer import evaluate_makhraj_gop
 from src.surah_identifier import (
@@ -97,6 +100,7 @@ def evaluate_learner_audio(
     total_red = 0
     total_yellow = 0
     flagged_tips: list[str] = []
+    all_errors: list[dict[str, object]] = []
 
     for seg, txt in zip(segs, ayah_texts):
         if seg.ayah in (0, 999) or seg.audio_16k.size == 0:
@@ -111,13 +115,14 @@ def evaluate_learner_audio(
         fsec = (len(seg.audio_16k) / 16000.0) / max(lp.shape[0], 1)
         words = [w for w in txt.split() if w.strip()]
         gop = evaluate_makhraj_gop(lp, words, vocab, blank_id, fsec, lpr_threshold=YELLOW_THRESHOLD)
-        coach = map_makhraj_to_coaching(gop, max_tips=5)
+        coach = map_makhraj_to_coaching(gop, max_tips=999)
 
         total_checked += int(gop["checked_phonemes"])
         total_red += int(coach["red_errors"])
         total_yellow += int(coach["yellow_tips"])
         for tip in coach.get("tips", []):
             flagged_tips.append(f"A{seg.ayah}:{tip}")
+            all_errors.append({"ayah": seg.ayah, "tip": tip})
 
     score_pct = round((1.0 - total_red / total_checked) * 100.0, 2) if total_checked > 0 else 100.0
     model_pred = "WRONG" if total_red > 0 else "RIGHT"
@@ -128,6 +133,7 @@ def evaluate_learner_audio(
         "yellow": total_yellow,
         "model_pred": model_pred,
         "top_flags": " | ".join(flagged_tips[:3]),
+        "all_errors": all_errors,
     }
 
 
@@ -194,8 +200,10 @@ def main() -> None:
     base_dir = root / "data" / "tier2_learners"
     inbox_dir = base_dir / "inbox"
     samples_dir = base_dir / "samples"
+    reports_dir = base_dir / "reports"
     inbox_dir.mkdir(parents=True, exist_ok=True)
     samples_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
 
     eval_csv = base_dir / "eval_results.csv"
     label_csv = base_dir / "ustad_labels.csv"
@@ -205,6 +213,7 @@ def main() -> None:
 
     if args.metrics_only:
         print_tier2_metrics(eval_rows, label_rows)
+        build_dashboard(root)
         return
 
     existing_hashes = {r.get("sha256", "") for r in eval_rows if r.get("sha256")}
@@ -214,11 +223,13 @@ def main() -> None:
     if not inbox_files:
         print(f"Tier-2 inbox is empty: {inbox_dir}")
         print_tier2_metrics(eval_rows, label_rows)
+        build_dashboard(root)
         return
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = Wav2Vec2Processor.from_pretrained(MODEL_ID)
-    model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID).to(device).eval()
+    model = Wav2Vec2ForCTC.from_pretrained(MODEL_ID, use_safetensors=True).to(device).eval()
+    verify_quran_reference_integrity(root / "data" / "reference" / "quran-uthmani.txt")
     verses = parse_uthmani_verses(
         root / "data" / "reference" / "quran-uthmani.txt", juz30_only=False
     )
@@ -257,6 +268,7 @@ def main() -> None:
             print("  -> [SKIP] Duplicate SHA-256.", flush=True)
             continue
 
+        validate_audio_file(raw_file)
         lr = inspect_and_load_audio(raw_file, target_sr=16000)
         wav_full = np.asarray(lr.waveform, dtype=np.float32)
 
@@ -293,6 +305,23 @@ def main() -> None:
             f"  -> PRED: {res['model_pred']} | Score={res['score_pct']}% | "
             f"Red={res['red']}, Yellow={res['yellow']}, Checked={res['checked']}",
             flush=True,
+        )
+
+        report_payload = {
+            "sample_id": sample_id,
+            "surah": surah,
+            "ayah_range": f"{a_start}-{a_end}",
+            "file": f"samples/{new_name}",
+            "score_pct": res["score_pct"],
+            "red_errors": res["red"],
+            "yellow_tips": res["yellow"],
+            "checked_phonemes": res["checked"],
+            "model_pred": res["model_pred"],
+            "total_logged_errors": len(res["all_errors"]),
+            "errors": res["all_errors"],
+        }
+        (reports_dir / f"{sample_id}.json").write_text(
+            json.dumps(report_payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
         erow = {
@@ -339,6 +368,7 @@ def main() -> None:
         existing_hashes.add(fhash)
 
     print_tier2_metrics(eval_rows, label_rows)
+    build_dashboard(root)
 
 
 if __name__ == "__main__":
