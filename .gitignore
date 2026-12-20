@@ -36,3 +36,6 @@ reports/*.csv
 *.parquet
 *.bin
 *.safetensors
+
+frontend/test-results/
+backend/System.Text.UTF8Encoding
