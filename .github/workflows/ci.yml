@@ -28,3 +28,8 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci
       - run: npx tsc --noEmit
+  lint-and-test:
+    needs: [backend-check, frontend-check]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Backend & Frontend checks passed"

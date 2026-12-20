@@ -74,7 +74,7 @@ test.describe("Auth Page Dynamic Flow (3-Tab Signup, Forgot, Backup)", () => {
 
     // Tab 2: Madrasa Student -> Madrasa Code field appears
     await page.getByRole("button", { name: "মাদ্রাসা শিক্ষার্থী" }).click();
-    await expect(page.getByText("মাদ্রাসার নাম বা EIIN লিখে খুঁজুন...")).toBeVisible();
+    await expect(page.getByPlaceholder("মাদ্রাসার নাম বা EIIN লিখে খুঁজুন...")).toBeVisible();
 
     // Tab 3: Ustad -> Qualification field appears
     await page.getByRole("button", { name: "উস্তাদ / শিক্ষক" }).click();
