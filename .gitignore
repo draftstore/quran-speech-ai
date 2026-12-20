@@ -39,3 +39,8 @@ reports/*.csv
 
 frontend/test-results/
 backend/System.Text.UTF8Encoding
+
+# Local recordings & evaluation reports
+recordings/
+reports/
+project_summary.txt
