@@ -28,7 +28,6 @@ jobs:
     env:
       DATABASE_URL: postgresql://ci_user:ci_password@localhost:5432/quranai_test?schema=public
       JWT_SECRET: ci-only-secret-key-for-playwright
-      PORT: "4000"
       NEXT_PUBLIC_API_URL: http://localhost:4000
 
     steps:
@@ -38,29 +37,56 @@ jobs:
         with:
           node-version: 20
 
-      - name: Setup & Start Backend API (port 4000)
+      - name: Install & Build Backend
         working-directory: backend
         run: |
           npm ci
           npx prisma generate
           npx prisma db push --skip-generate
-          npm run build || true
-          nohup sh -c 'node dist/index.js || npx tsx src/index.ts' > backend.log 2>&1 &
-          npx wait-on http://localhost:4000/api/health --timeout 60000 || (cat backend.log && sleep 5)
+          npm run build
 
-      - name: Install Frontend Dependencies & Playwright
+      - name: Install & Build Frontend + Playwright
         working-directory: frontend
         run: |
           npm ci
           npx playwright install --with-deps chromium
-
-      - name: Build & Start Frontend + Run SQA Suite
-        working-directory: frontend
-        run: |
           npm run build
-          nohup npm run start > frontend.log 2>&1 &
-          npx wait-on http://localhost:3000 --timeout 60000
-          npx playwright test
+
+      - name: Start Backend (4000) & Frontend (3000) + Run SQA Suite
+        run: |
+          (cd backend && PORT=4000 npm run start) > backend.log 2>&1 &
+          BACKEND_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/api/health > /dev/null; then
+              echo "[OK] Backend healthy on :4000"
+              break
+            fi
+            if ! kill -0 $BACKEND_PID 2>/dev/null; then
+              echo "=== BACKEND EXITED EARLY ==="
+              cat backend.log
+              exit 1
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:4000/api/health > /dev/null || (echo "=== BACKEND TIMEOUT ===" && cat backend.log && exit 1)
+
+          (cd frontend && PORT=3000 npm run start) > frontend.log 2>&1 &
+          FRONTEND_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000 > /dev/null; then
+              echo "[OK] Frontend healthy on :3000"
+              break
+            fi
+            if ! kill -0 $FRONTEND_PID 2>/dev/null; then
+              echo "=== FRONTEND EXITED EARLY ==="
+              cat frontend.log
+              exit 1
+            fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:3000 > /dev/null || (echo "=== FRONTEND TIMEOUT ===" && cat frontend.log && exit 1)
+
+          cd frontend && npx playwright test
 
       - name: Upload Playwright HTML Report
         if: always()
