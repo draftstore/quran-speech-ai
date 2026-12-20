@@ -1,5 +1,6 @@
 "use client";
 import { AnimatedSelect, SelectOption } from "@/components/AnimatedSelect";
+import { SmartPasswordInput } from "@/components/SmartPasswordInput";
 import { MadrasaCombobox } from "@/components/MadrasaCombobox";
 
 import { Suspense, useEffect, useState } from "react";
@@ -81,6 +82,7 @@ function AuthContent() {
           .filter((o: { category: string }) => o.category === "LEARNER_CATEGORY")
           .map((o: { value: string; label: string }) => ({ value: o.value, label: o.label }));
         setLearnerCatOptions(learners);
+        if (learners.length > 0) setLearnerCategory((prev) => prev || learners[0].value);
         setQualOptions(quals);
       })
       .catch(() => {});
@@ -395,25 +397,7 @@ function AuthContent() {
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-slate-700">পাসওয়ার্ড</label>
-                  <button type="button" onClick={() => switchMode("forgot")} className="text-[11px] font-bold text-[#064E3B] hover:underline cursor-pointer">
-                    পাসওয়ার্ড ভুলে গেছেন?
-                  </button>
-                </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-3 text-sm focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-              </div>
+              <SmartPasswordInput mode="signin" value={password} onChange={setPassword} onForgotClick={() => switchMode("forgot")} />
 
               <button
                 type="submit"
@@ -481,15 +465,7 @@ function AuthContent() {
               {tab === "INDIVIDUAL_LEARNER" && (
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">আপনার পেশা / ক্যাটাগরি</label>
-                  <select
-                    value={learnerCategory}
-                    onChange={(e) => setLearnerCategory(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
-                  >
-                    {learnerCatOptions.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
-                    ))}
-                  </select>
+                  <AnimatedSelect value={learnerCategory} onChange={setLearnerCategory} options={learnerCatOptions} placeholder="ক্যাটাগরি নির্বাচন করুন" />
                 </div>
               )}
 
@@ -536,21 +512,7 @@ function AuthContent() {
                 </div>
               )}
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="কমপক্ষে ৬ অক্ষর"
-                    className="w-full rounded-xl border border-slate-200 pl-10 pr-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-              </div>
+              <SmartPasswordInput mode="signup" value={password} onChange={setPassword} confirmValue={confirmPassword} onConfirmChange={setConfirmPassword} />
 
               <button
                 type="submit"
