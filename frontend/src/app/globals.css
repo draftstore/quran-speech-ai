@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@font-face {
+  font-family: 'LiAdorNoirrit';
+  src: url('/fonts/ador-noirrit/regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LiAdorNoirrit';
+  src: url('/fonts/ador-noirrit/semibold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LiAdorNoirrit';
+  src: url('/fonts/ador-noirrit/bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-app-bn: 'LiAdorNoirrit', sans-serif;
+}
+
+body {
+  font-family: var(--font-app-bn);
+}
+:root { color-scheme: light; --background: #FAFAF8; --foreground: #0f172a; }
+html, body { background-color: #FAFAF8 !important; color: #0f172a !important; }

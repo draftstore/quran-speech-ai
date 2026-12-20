@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" fill="none">
+  <defs>
+    <radialGradient id="authGlow" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#10B981" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#022C22" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.15"/>
+      <stop offset="50%" stop-color="#FBBF24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="520" height="340" rx="24" fill="#033126" fill-opacity="0.55"/>
+  <rect x="1" y="1" width="518" height="338" rx="23" stroke="#34D399" stroke-opacity="0.22"/>
+  <rect width="520" height="340" rx="24" fill="url(#authGlow)"/>
+
+  <!-- Islamic Arch & Geometric Halo -->
+  <g stroke="#FDE68A" stroke-opacity="0.18" stroke-width="1.2">
+    <circle cx="260" cy="155" r="118"/>
+    <circle cx="260" cy="155" r="88" stroke-dasharray="4 6"/>
+    <rect x="188" y="83" width="144" height="144" transform="rotate(45 260 155)"/>
+    <path d="M260 28 C335 28 380 86 380 165 L380 286 L140 286 L140 165 C140 86 185 28 260 28 Z" stroke-opacity="0.24"/>
+  </g>
+
+  <!-- Flowing AI Soundwaves -->
+  <path d="M40 155 Q110 105 180 155 T320 155 T480 155" stroke="url(#waveGrad)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M60 155 Q130 205 200 155 T340 155 T460 155" stroke="#34D399" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Central Glowing Microphone Orb -->
+  <circle cx="260" cy="116" r="34" fill="#022C22" stroke="url(#goldStroke)" stroke-width="2.5"/>
+  <circle cx="260" cy="116" r="24" fill="#064E3B"/>
+  <rect x="253" y="102" width="14" height="22" rx="7" fill="#FDE68A"/>
+  <path d="M246 116 C246 124 252 130 260 130 C268 130 274 124 274 116" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="260" y1="130" x2="260" y2="136" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Open Glowing Mushaf -->
+  <g transform="translate(135, 195)">
+    <path d="M125 82 C90 62 42 58 10 72 L10 16 C42 2 90 6 125 28 C160 6 208 2 240 16 L240 72 C208 58 160 62 125 82 Z"
+          fill="#022C22" fill-opacity="0.9" stroke="url(#goldStroke)" stroke-width="2.2"/>
+    <line x1="125" y1="28" x2="125" y2="82" stroke="#FDE68A" stroke-width="1.8" stroke-opacity="0.8"/>
+    <path d="M30 30 Q74 22 108 36" stroke="#6EE7B7" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+    <path d="M30 46 Q74 38 108 52" stroke="#6EE7B7" stroke-opacity="0.38" stroke-width="2" stroke-linecap="round"/>
+    <path d="M220 30 Q176 22 142 36" stroke="#FDE68A" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round"/>
+    <path d="M220 46 Q176 38 142 52" stroke="#FDE68A" stroke-opacity="0.38" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Accent Spark Nodes -->
+  <g fill="#FBBF24">
+    <circle cx="110" cy="96" r="4"/>
+    <circle cx="410" cy="96" r="4"/>
+    <circle cx="88" cy="210" r="3.5" fill="#34D399"/>
+    <circle cx="432" cy="210" r="3.5" fill="#34D399"/>
+  </g>
+</svg>
