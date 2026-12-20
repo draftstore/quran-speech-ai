@@ -77,6 +77,10 @@ function AuthContent() {
           .map((o: { value: string; label: string; desc?: string }) => ({ value: o.value, label: o.label, desc: o.desc || undefined }));
         setDeptOptions(depts);
         if (depts.length > 0) setMadrasaProgram((prev) => prev || depts[0].value);
+        const learners = data.options
+          .filter((o: { category: string }) => o.category === "LEARNER_CATEGORY")
+          .map((o: { value: string; label: string }) => ({ value: o.value, label: o.label }));
+        setLearnerCatOptions(learners);
         setQualOptions(quals);
       })
       .catch(() => {});
