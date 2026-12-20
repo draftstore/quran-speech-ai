@@ -1,79 +1,38 @@
-# Virtual Environments
-venv/
-.venv/
-env/
-env
-audio_cache/
-env
-audio_cache/
-recordings/
-
-
-# Python Cache, Build & Tooling
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
 dist/
 build/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.ipynb_checkpoints/
-
-# Secrets & Local Environment
-env
-env.local
-
-# Large Data, Audio, Models, Logs & Temp Files
-processed/
+out/
+*.tsbuildinfo
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pt
+*.onnx
+uploads/
 logs/
-models/*
-!models/.gitkeep
-*.wav
-*.mp3
-*.flac
-*.ogg
-*.m4a
-*.zip
-
-# Large Generated CSV Reports (Keep text summaries)
-reports/*.csv
-
-# IDE & OS Files
-.vscode/
-.idea/
+*.log
+*.tmp
+_patch_*.js
+_patch_*.cjs
+_seed_*.mjs
+_clean_*.cjs
 .DS_Store
 Thumbs.db
-project_summary.txt
+.vscode/
+# Heavy ML Models, Datasets & Test Reports (NEVER PUSH)
 models/
-
-# Golden Audio Evaluation Datasets
-data/datasets/
-data/benchmark_juz30_report.json
-
-reports/
-
-# Ignore raw audio files
-*.mp3
-*.wav
-data/raw/
-data/processed/
-data/reference/
-
-.env
-
+processed/
+data/
 data_lake/
-datasets/
-
-# ML Audio Datasets (stored locally / HF Datasets, never in Git)
-data/datasets/**/*.mp3
-data/datasets/**/*.wav
-data/tier2_learner/audio/
-
-
-# Tier-1 Bengali Hujur raw audio (synced to private HF instead)
-data/tier1_bengali_hujurs/**/*.mp3
-data/tier1_bengali_hujurs/**/*.m4a
-data/tier1_bengali_hujurs/**/*.wav
-data/tier1_bengali_hujurs/inbox/
+audio_cache/
+artifacts/
+playwright-report/
+reports/*.csv
+*.parquet
+*.bin
+*.safetensors

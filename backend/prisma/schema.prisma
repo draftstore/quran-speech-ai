@@ -1,0 +1,305 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  INDIVIDUAL_LEARNER
+  MADRASA_STUDENT
+  USTAD
+  MADRASA_ADMIN
+  MODERATOR
+  SUPER_ADMIN
+}
+
+enum LearnerCategory {
+  SCHOOL_COLLEGE_STUDENT
+  UNI_STUDENT_TECH_ENG
+  UNI_STUDENT_BUSINESS_ARTS
+  CHILD_LEARNER_PARENT_MANAGED
+  SOFTWARE_IT_ENGINEERING
+  CORPORATE_BANKING_GOVT
+  HEALTHCARE_MEDICAL
+  TEACHER_NON_QURAN
+  BUSINESS_OWNER_ENTREPRENEUR
+  HOMEMAKER_RETIRED_SENIOR
+}
+
+enum MadrasaStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RecitationStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum FeedbackAction {
+  APPROVED
+  RE_RECORD
+  FLAGGED
+}
+
+model Madrasa {
+  id                String        @id @default(cuid())
+  name              String
+  studentCode       String        @unique
+  teacherInviteCode String        @unique
+  officialPhone     String?
+  address           String?
+  status            MadrasaStatus @default(ACTIVE)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  users       User[]
+  recitations Recitation[]
+
+  @@index([studentCode])
+  @@index([teacherInviteCode])
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  passwordHash    String?
+  googleId        String?          @unique
+  fullName        String
+  phone           String?
+  role            UserRole         @default(INDIVIDUAL_LEARNER)
+  learnerCategory LearnerCategory?
+  madrasaProgram  String?
+  emailVerified   Boolean          @default(false)
+  isActive        Boolean          @default(true)
+  madrasaId       String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  madrasa           Madrasa?            @relation(fields: [madrasaId], references: [id], onDelete: SetNull)
+  ustadVerification UstadVerification?  @relation("UstadApplicant")
+  reviewedUstads    UstadVerification[] @relation("UstadReviewer")
+  recitations       Recitation[]
+  givenFeedbacks    UstadFeedback[]
+  auditLogs         AuditLog[]
+
+  @@index([madrasaId, role])
+  @@index([learnerCategory])
+}
+
+model UstadVerification {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  teachingType  String
+  institution   String?
+  qualification String
+  officialPhone String?
+  proofDocR2Key String?
+  status        VerificationStatus @default(PENDING)
+  reviewedById  String?
+  reviewNote    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  user       User  @relation("UstadApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("UstadReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Verse {
+  id             String   @id
+  surah          Int
+  ayah           Int
+  surahNameAr    String
+  surahNameEn    String
+  textUthmani    String
+  uccharonBn     String
+  wordsBn        Json
+  meaningBn      String
+  breathGuideBn  String?
+  qariUrl        String?
+  minDurationSec Float?
+  allowMidPause  Boolean  @default(false)
+
+  recitations Recitation[]
+
+  @@unique([surah, ayah])
+  @@index([surah])
+}
+
+model Recitation {
+  id                   String           @id @default(cuid())
+  userId               String
+  madrasaId            String?
+  verseId              String
+  sessionId            String?          // Groups live chunk-by-chunk recordings of a full Surah
+  chunkIndex           Int?             // Order of chunk in live hands-free mode
+  audioR2Key           String
+  durationSec          Float?
+  overallScore         Float?
+  tajweedBreakdownJson Json?
+  mlVersion            String?
+  status               RecitationStatus @default(QUEUED)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  madrasa       Madrasa?        @relation(fields: [madrasaId], references: [id], onDelete: SetNull)
+  verse         Verse           @relation(fields: [verseId], references: [id], onDelete: Restrict)
+  feedbacks     UstadFeedback[]
+  evaluationJob EvaluationJob?
+
+  @@index([userId, createdAt])
+  @@index([madrasaId, status, createdAt])
+  @@index([sessionId, chunkIndex])
+  @@index([verseId])
+}
+
+model UstadFeedback {
+  id            String         @id @default(cuid())
+  recitationId  String
+  ustadId       String
+  comment       String
+  approvedScore Float?
+  action        FeedbackAction @default(APPROVED)
+  createdAt     DateTime       @default(now())
+
+  recitation Recitation @relation(fields: [recitationId], references: [id], onDelete: Cascade)
+  ustad      User       @relation(fields: [ustadId], references: [id], onDelete: Cascade)
+
+  @@index([recitationId])
+  @@index([ustadId])
+}
+
+model EvaluationJob {
+  id           String   @id @default(cuid())
+  jobId        String   @unique
+  recitationId String   @unique
+  attempts     Int      @default(0)
+  latencyMs    Int?
+  errorMessage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  recitation Recitation @relation(fields: [recitationId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  targetId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+model AdminAccount {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  avatarUrl    String?
+  passwordHash String
+  salt         String
+  role         String   @default("SUPER_ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteCmsConfig {
+  id        String   @id @default("default")
+  fontId    String   @default("LiAdorNoirrit")
+  sections  Json?
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model AdminAuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  email     String
+  ip        String
+  status    String
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id          String   @id @default(uuid())
+  referenceId String   @unique
+  name        String
+  email       String
+  phone       String?
+  topic       String
+  message     String
+  ip          String
+  createdAt   DateTime @default(now())
+}
+model UserAccount {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  salt         String
+  phone           String?
+  role            String   @default("INDIVIDUAL_LEARNER")
+  learnerCategory String?
+  madrasaCode     String?
+  madrasaProgram  String?
+  qualification   String?
+  avatarUrl       String?
+  backupCodesHash String[] @default([])
+  verified        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+model SystemOption {
+  id        String   @id @default(cuid())
+  category  String
+  value     String
+  label     String
+  desc      String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([category, value])
+  @@index([category, isActive])
+}
+model CmsSection {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  data      Json
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
