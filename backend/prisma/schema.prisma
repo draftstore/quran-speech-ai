@@ -59,7 +59,17 @@ model Madrasa {
   name              String
   studentCode       String        @unique
   teacherInviteCode String        @unique
+  eiin              String?       @unique
+  division          String?
+  district          String?
+  upazilaThana      String?
+  eduLevel          String?
   officialPhone     String?
+  email             String?
+  management        String?
+  mpo               String?
+  studType          String?
+  isVerified        Boolean       @default(true)
   address           String?
   status            MadrasaStatus @default(ACTIVE)
   createdAt         DateTime      @default(now())
@@ -70,6 +80,10 @@ model Madrasa {
 
   @@index([studentCode])
   @@index([teacherInviteCode])
+  @@index([eiin])
+  @@index([division, district, upazilaThana])
+  @@index([name])
+  @@index([isVerified])
 }
 
 model User {

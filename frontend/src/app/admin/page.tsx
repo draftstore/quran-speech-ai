@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminSqaPanel } from "@/components/AdminSqaPanel";
-import {
+import { Building2, 
   Activity,
   AudioLines,
   Bell,
@@ -37,6 +37,7 @@ import {
 import { API_BASE, apiFetch } from "@/lib/api";
 import { AdminSettingsPanel } from "@/components/AdminSettingsPanel";
 import { SystemOptionsManager } from "@/components/SystemOptionsManager";
+import { AdminMadrasaManager } from "@/components/AdminMadrasaManager";
 import { AdminSecurityStressPanel } from "@/components/AdminSecurityStressPanel";
 import {
   applySiteFont,
@@ -48,7 +49,7 @@ import {
   saveCmsSections,
 } from "@/lib/cms";
 
-type NavKey = "overview" | "cms" | "speech" | "ustads" | "users" | "security" | "stress" | "settings";
+type NavKey = "overview" | "cms" | "speech" | "ustads" | "madrasas" | "users" | "security" | "stress" | "settings";
 
 interface NotificationItem {
   id: string;
@@ -333,6 +334,7 @@ export default function AdminDashboardPage() {
     { id: "cms", label: "ওয়েবসাইট এডিটর (CMS)", icon: FileEdit },
     { id: "speech", label: "এআই স্পিচ ও অডিট", icon: Mic },
     { id: "ustads", label: "মাদ্রাসা ও উস্তাদ", icon: GraduationCap },
+    { id: "madrasas", label: "\u09AE\u09BE\u09A6\u09CD\u09B0\u09BE\u09B8\u09BE \u09A1\u09BF\u09B0\u09C7\u0995\u09CD\u099F\u09B0\u09BF", icon: Building2 },
     { id: "users", label: "ব্যবহারকারী ও সেশন", icon: Users },
     { id: "security", label: "সাইবার সিকিউরিটি স্ক্যান", icon: ShieldCheck },
     { id: "stress", label: "স্ট্রেস টেস্ট ও লোড", icon: Activity },
@@ -817,6 +819,12 @@ export default function AdminDashboardPage() {
               onChangePassword={handleChangePassword}
             />
               <SystemOptionsManager />
+            </div>
+          )}
+
+          {activeNav === "madrasas" && (
+            <div className={`rounded-3xl border p-5 sm:p-6 ${cardCls}`}>
+              <AdminMadrasaManager />
             </div>
           )}
 
