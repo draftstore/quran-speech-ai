@@ -37,7 +37,7 @@ export function AnimatedSelect({ value, onChange, options, placeholder = "নি
         className={`w-full flex items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-sm transition-all cursor-pointer ${
           open
             ? "border-[#064E3B] ring-2 ring-emerald-500/20 shadow-sm"
-            : "border-slate-200 hover:border-emerald-300"
+            : "border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40"
         }`}
       >
         <span className={`truncate ${selected ? "text-slate-900 font-medium" : "text-slate-400"}`}>
@@ -66,7 +66,7 @@ export function AnimatedSelect({ value, onChange, options, placeholder = "নি
                     setOpen(false);
                   }}
                   className={`w-full flex items-start justify-between gap-2 rounded-xl px-3 py-2 text-left transition cursor-pointer ${
-                    active ? "bg-emerald-50 text-[#064E3B]" : "hover:bg-slate-50 text-slate-700"
+                    active ? "bg-emerald-100/80 text-[#064E3B]" : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
                   }`}
                 >
                   <div className="min-w-0">
