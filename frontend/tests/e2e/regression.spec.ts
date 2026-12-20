@@ -70,7 +70,7 @@ test.describe("Auth Page Dynamic Flow (3-Tab Signup, Forgot, Backup)", () => {
 
     // Tab 1: Individual Learner
     await page.getByRole("button", { name: "সাধারণ শিক্ষার্থী" }).click();
-    await expect(page.locator("select").first()).toBeVisible();
+    await expect(page.getByRole("combobox").first()).toBeVisible();
 
     // Tab 2: Madrasa Student -> Madrasa Code field appears
     await page.getByRole("button", { name: "মাদ্রাসা শিক্ষার্থী" }).click();
