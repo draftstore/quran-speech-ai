@@ -32,7 +32,7 @@ export function AnimatedSelect({ value, onChange, options, placeholder = "নি
   return (
     <div ref={ref} className="relative w-full">
       <button
-        type="button"
+        type="button" role="combobox" aria-haspopup="listbox"
         onClick={() => setOpen((o) => !o)}
         className={`w-full flex items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-sm transition-all cursor-pointer ${
           open
