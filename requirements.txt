@@ -4,7 +4,7 @@ scipy>=1.17.1
 pandas>=2.2.0
 pyarrow>=18.0.0
 soundfile>=0.14.0
-pyyaml>=6.0.0
+pyyaml>=6.0.5
 tqdm>=4.66.0
 
 # Voice Coach & ASR/TTS Runtime
