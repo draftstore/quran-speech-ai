@@ -8,7 +8,7 @@ pyyaml>=6.0.0
 tqdm>=4.66.0
 
 # Voice Coach & ASR/TTS Runtime
-python-dotenv>=1.0.0
+python-dotenv>=1.2.4
 requests>=2.34.2
 edge-tts>=6.1.12
 SpeechRecognition>=3.10.0
