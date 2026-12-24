@@ -13,7 +13,7 @@ requests>=2.34.2
 edge-tts>=6.1.12
 SpeechRecognition>=3.10.0
 standard-aifc>=3.13.0; python_version >= "3.13"
-groq>=0.11.0
+groq>=1.7.0
 
 # ML / Acoustic Alignment (Stage 2)
 transformers>=4.45.0
